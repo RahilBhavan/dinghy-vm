@@ -1,0 +1,123 @@
+<!-- 2 | 02-files | A file can stand in for memory | Map a saved file into memory and it is ready at once. Each page is fetched when it is first used. -->
+<section>
+<p class="lead">You need the contents of a 1 GiB file in memory. Reading it took your laptop about two seconds. There's another way that was ready in 0.06 milliseconds, some 30,000 times sooner.</p>
+<p>Nothing was cheated. The second way <b>didn't read the file</b>. It told the kernel "these addresses mean that file" and left the reading for later. This is how a sleeping VM can wake up before its memory has been loaded.</p>
+<p>It rests on lesson 1. There, a first touch caused a page fault and the kernel chose zeros to put in the page. Here it chooses a piece of a file instead.</p>
+</section>
+
+<section>
+<h2>1. The parts</h2>
+<div class="scroll"><table>
+<tr><th>Part</th><th>What it is</th></tr>
+<tr><td><b class="term">Memory map</b></td><td>A rule that a range of a program's addresses stands for a file. Page 0 of the range is the first 4 KiB of the file, page 1 is the next, and so on. Programs make one by calling <code>mmap</code>.</td></tr>
+<tr><td><b class="term">Page cache</b></td><td>Spare real memory where Linux keeps pieces of files it has read, in case they're wanted again. It belongs to the kernel, and every program shares it.</td></tr>
+<tr><td><b class="term">Minor fault</b></td><td>A page fault the kernel can settle without the disk.</td></tr>
+<tr><td><b class="term">Major fault</b></td><td>A page fault that has to wait for the disk.</td></tr>
+</table></div>
+<p style="margin-top:16px">You've used the page cache many times. It's why opening a big program is slow the first time and quick the second. In <code>free -h</code>, it's most of the <code>buff/cache</code> column.</p>
+</section>
+
+<section>
+<h2>2. Two ways to get a file into memory</h2>
+<p><b>Reading.</b> The program sets aside memory of its own and asks the kernel to fill it. The kernel reads the file into the page cache, then copies it into the program's memory. When it's done there are two copies, and the program waited for all of it.</p>
+<p><b>Mapping.</b> The program asks for a map. The kernel adds one line to its list, the same list as in lesson 1, with a note: <i>these addresses come from this file</i>. No data moves. Later, each page that gets touched points straight at the page cache, so there's only one copy.</p>
+<figure><div class="two"><div><div id="c2-read"></div></div><div><div id="c2-map"></div></div></div>
+<figcaption>Left: after reading three blocks, the data is in memory twice. Right: after mapping the file and touching one page, only that block is in memory, and only once.</figcaption></figure>
+</section>
+
+<section>
+<h2>3. A toy file, one touch at a time</h2>
+<p>A snapshot file has four blocks, each the size of a page. A program maps it, then reads a byte in page 2. Follow the first touch, then a second program that touches the same block.</p>
+<figure><div id="c2-fault"></div>
+<figcaption>Step 5 is the only slow one, and step 8 skips it. The disk was needed once, however many programs use the block.</figcaption></figure>
+<p>Steps 1 to 6 are a major fault and steps 7 to 8 are a minor one. The program can't tell them apart, except by how long it waited.</p>
+<p><b>Why keep the cache?</b> Memory holding nothing is wasted. If a program needs that memory, Linux can drop a cached block straight away, because the file still has the data. So a nearly full <code>free</code> column isn't a sign of trouble.</p>
+<p><b>What the kernel does to help.</b> If you touch block 2, you'll probably want block 3. So Linux often fetches some neighbours as well, which is called <b class="term">read-ahead</b>. It pays off when a program moves through a file in order, and wastes effort when it jumps around.</p>
+</section>
+
+<section>
+<h2>4. What it costs on your laptop</h2>
+<p>A 1 GiB file, and a program that needs 2,000 pages spread evenly through it. That's under 1% of the file. Each bar is the time until the program has what it needs.</p>
+<figure><div id="c2-cost"></div>
+<figcaption>Measured on box with <code>uv run python demos/pages.py restore</code>, December 23, 2026. The middle of three runs. Ranges: 1,975 to 3,100 ms, 199 to 695 ms, 586 to 615 ms and 6.9 to 7.1 ms. Making the map took 0.05 to 0.07 ms each time. Reading includes setting up a 1 GiB buffer. Read-ahead was turned off, so each touch is its own disk trip.</figcaption></figure>
+<ol class="work">
+<li><span class="goal">Mapping wins because it reads less.</span> 2,000 pages is 8 MiB. Reading fetched all 1,024.</li>
+<li><span class="goal">Each touch is dearer, though.</span> 283 ms over 2,000 touches is about 0.14 ms per page. Reading in one go worked out near 0.008 ms per page, because a disk is much better at one long read than at many small ones.</li>
+<li><span class="goal">The cache changes everything.</span> With the file already in memory, a touch costs about 0.0035 ms, some 40 times less than going to disk.</li>
+</ol>
+<p>So neither way always wins. Mapping is better when you'll use a little, and reading is better when you'll use nearly everything. Lab 2 finds where they cross.</p>
+</section>
+
+<section>
+<h2>5. What this means for waking a VM</h2>
+<p>A snapshot's memory file is as big as the memory the VM was given. Firecracker doesn't read it when it wakes a VM. Its documentation says it maps the file, "resulting in runtime on-demand loading of memory pages".</p>
+<p>How much does a woken VM then use? Two reports from people who measured real ones:</p>
+<ul style="padding-left:20px;max-width:66ch">
+<li>The researchers behind REAP ran small functions in Firecracker VMs. After a wake, each one touched 8 to 99 MB, which was 9% on average of what it used after a normal boot.</li>
+<li>CodeSandbox, which wakes whole development machines, wrote that a resume needs 300 to 400 MB and that most of its VMs load less than 1 GB.</li>
+</ul>
+<p>Those working sets are the good news. The REAP paper also has the bad news: because pages arrive one at a time, functions ran 95% longer on average than when everything was already in memory.</p>
+<p>Their fix is simple to describe. On the first wake, write down which pages were touched. On later wakes, fetch all of those in one long read before starting. That worked because 97% of the pages were the same each time, and it made cold starts 3.7 times faster on average. It's a possible later step for Dinghy, once there's a measurement showing that faults are what's slow.</p>
+</section>
+
+<section>
+<h2>6. Worked example: the slow first command</h2>
+<p class="problem"><b>The problem.</b> A VM wakes and says it's ready almost at once. The first command takes 300 ms. The same command again takes 5 ms. What happened?</p>
+<ol class="work">
+<li><span class="goal">Ask what "ready" meant.</span> The memory file was mapped and the VM was allowed to run. Hardly any memory had been fetched.</li>
+<li><span class="goal">Ask what the first command touched.</span> Its own code, its data, and the parts of the VM's Linux needed to start it. Each of those pages was a first touch, so each one was a fault.</li>
+<li><span class="goal">Check that the size makes sense.</span> At 0.14 ms per page, 300 ms is about 2,100 faults, or roughly 8 MiB. That's a believable amount for starting one command.</li>
+<li><span class="goal">Ask what was different the second time.</span> Those pages had frames, so there were almost no faults. The 5 ms is the command's real cost.</li>
+</ol>
+<p>The 295 ms was never saved. It moved from before the wake to after it. That's why "time to resume" is a misleading number, and why lesson 6 measures up to the first answer instead.</p>
+<h3>The same steps, different numbers</h3>
+<p>The VM sleeps again and wakes a minute later. This time the first command takes 15 ms.</p>
+<ol class="work">
+<li>Ready still means only "mapped".</li>
+<li>The command touches the same 2,100 pages, and they fault again, because this is a new process with an empty page table.</li>
+<li>But the blocks are still in the page cache from last time. 2,100 minor faults at 0.0035 ms is about 7 ms, plus the command's own 5 ms. That's close to 15.</li>
+</ol>
+<p style="margin-bottom:0">So a VM that wakes often wakes quickly, and one that slept all night may not, because Linux had hours to give that memory to something else.</p>
+</section>
+
+<section style="margin-bottom:8px">
+<div class="keep"><h2>What to keep</h2>
+<ul>
+<li>Mapping a file makes a rule. Touching a page fetches that piece.</li>
+<li>A minor fault finds the data in memory. A major fault waits for the disk.</li>
+<li>The cost of loading moves to after the start, and unused pages are never paid for.</li>
+<li>If nearly all of the file will be used, reading it in one go is faster.</li>
+</ul></div>
+<div class="scroll"><table>
+<tr><th>Easy to believe</th><th>What's true</th></tr>
+<tr><td>Mapping a file loads it.</td><td>It loads nothing. Look at <code>RES</code> before and after.</td></tr>
+<tr><td>A full page cache means you're out of memory.</td><td>Linux can drop those pages whenever a program needs the space.</td></tr>
+<tr><td>The file can be deleted once the VM is awake.</td><td>The VM still needs it for every page it hasn't touched. Firecracker says it must stay for the VM's whole life.</td></tr>
+</table></div>
+<h3>Go deeper</h3>
+<div class="scroll"><table class="deeper">
+<tr><td>Watch</td><td><a href="https://www.youtube.com/watch?v=8hVLcyBkSXY">Chris Kanich, understanding mmap</a> (23 min). From 2:28 he explains fetching pages on demand, and from 7:35 how mapping compares with reading.</td></tr>
+<tr><td>Read</td><td><a href="https://manybutfinite.com/post/page-cache-the-affair-between-memory-and-files/">Gustavo Duarte, Page Cache, the Affair Between Memory and Files</a>. Clear on the two-copies problem in part 2.</td></tr>
+<tr><td>Read</td><td><a href="https://dev.to/codesandboxio/how-we-clone-a-running-vm-in-2-seconds-39m3">CodeSandbox, How we clone a running VM in 2 seconds</a>. The same ideas in a real product. Lessons 3 and 5 use it too.</td></tr>
+</table></div>
+<p class="note" style="margin:16px 0 0">Sources, read December 23, 2026: the links above, <a href="https://arxiv.org/abs/2101.09355">the REAP paper</a> and <a href="https://www.youtube.com/watch?v=zfLd_MTGOA8">its talk</a>, the <a href="https://github.com/firecracker-microvm/firecracker/blob/main/docs/snapshotting/snapshot-support.md">Firecracker snapshot guide</a> and the <a href="https://man7.org/linux/man-pages/man2/getrusage.2.html">getrusage manual</a> (minor and major faults). The two worked examples use made-up wake times with the per-page costs measured in part 4.</p>
+</section>
+<script>{
+const three=[0,1,2,3].map(i=>({t:'block '+i}));
+columns('c2-read',250,()=>({alt:'Reading: blocks 0 to 2 are in the page cache and copied again into the program’s memory.',cols:[
+ {t:'Reading',u:'program’s memory',us:'program’s',items:[0,1,2].map(i=>({t:'copy of '+i,s:'copy '+i,hot:1}))},{t:'',u:'page cache',items:[0,1,2].map(i=>({t:'block '+i}))}],links:[0,1,2].map(i=>[1,i,0,i,1])}));
+columns('c2-map',250,()=>({alt:'Mapping: page 1 of the program points at block 1 in the page cache. Nothing else is loaded.',cols:[
+ {t:'Mapping',u:'program’s pages',us:'program’s',items:[0,1,2].map(i=>({t:'page '+i,hot:i===1,off:i!==1}))},{t:'',u:'page cache',items:[0,1,2].map(i=>({t:i===1?'block 1':'not loaded',hot:i===1,off:i!==1}))}],links:[[0,1,1,1,1]]}));
+const S=(o={})=>({cols:[
+ {t:o.b?'Program B':'Program A',u:'pages of its map',us:'its map',items:[0,1,2,3].map(i=>({t:'page '+i,hot:o.page&&i===2,off:!(o.map&&i===2)}))},
+ {t:'Page cache',u:'real memory',items:[0,1,2].map(i=>({t:o.cache&&i===1?'block 2':'free',hot:o.frame&&i===1,off:!(o.cache&&i===1)}))},
+ {t:'Snapshot file',u:'on disk',items:three.map((b,i)=>({...b,hot:o.file&&i===2}))}],
+ links:[...(o.map?[[0,2,1,1,o.link]]:[]),...(o.load?[[2,2,1,1,1]]:[])]});
+stepper('c2-fault',[['Program A','reads a byte in page 2 of its map',S({page:1})],['CPU','finds no entry, so it calls the kernel: a page fault',S({page:1})],
+['Kernel','checks its list: page 2 stands for block 2 of the file',S({page:1,file:1})],['Kernel','looks for block 2 in the page cache and doesn’t find it',S({page:1})],
+['Kernel','waits while the disk loads block 2 into a free frame',S({page:1,file:1,cache:1,frame:1,load:1})],
+['Kernel','points page 2 at that frame, and A carries on',S({page:1,cache:1,frame:1,map:1,link:1})],
+['Program B','maps the same file and reads page 2: another fault',S({b:1,page:1,cache:1})],
+['Kernel','finds block 2 in the cache and only adds the entry',S({b:1,page:1,cache:1,frame:1,map:1,link:1})]],(f,get)=>columns(f,300,get));
+bars('c2-cost',2039,[['Read the whole file, from disk',2039,'2,039 ms'],['Map it, touch 2,000 pages, from disk',283,'283 ms',1],['Read the whole file, already cached',602,'602 ms'],['Map it, touch 2,000 pages, already cached',7.05,'7 ms',1]]);
+}</script>

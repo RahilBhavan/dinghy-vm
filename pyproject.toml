@@ -1,0 +1,20 @@
+[project]
+name = "dinghy"
+version = "0.0.0"
+description = "Put an idle VM to sleep and wake it on demand, on one machine."
+requires-python = ">=3.13"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest>=9,<10", "ruff>=0.14"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120

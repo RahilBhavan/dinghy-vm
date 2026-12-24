@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 3: Share until someone writes</title>
+<style>
+/* Host theme first, light fallbacks second, so the file also opens on its own. */
+:root{--fg:var(--foreground,#1b2024);--soft:var(--muted-foreground,#59636b);--line:var(--border,#c9d0d4);--edge:color-mix(in srgb,var(--fg) 42%,transparent);
+--fill:var(--secondary,#eef1f2);--hot:var(--chart-1,var(--primary,#0b6e69));--hotfill:color-mix(in srgb,var(--hot) 20%,transparent);--hotbar:var(--hot);--on:var(--background,#fff);--bad:var(--destructive,#b3261e);
+--sans:var(--font-sans,system-ui,sans-serif);--mono:var(--font-mono,ui-monospace,monospace);--r:var(--radius,8px)}
+*{box-sizing:border-box}
+body{margin:0;color:var(--fg);font:16px/1.6 var(--sans)}
+section{margin:0 0 60px}
+h2{font-size:26px;line-height:1.2;margin:0 0 14px;font-weight:700;letter-spacing:-.01em;text-wrap:balance;display:flex;gap:.5em}
+h2 .no{color:var(--hot);font-variant-numeric:tabular-nums}
+h3{font-size:18px;margin:32px 0 8px;font-weight:650}
+p{margin:0 0 14px;max-width:66ch;text-wrap:pretty}
+b.term{color:var(--hot);font-weight:650}
+code,.m{font-family:var(--mono);font-size:.9em}
+figure{margin:26px 0 30px}
+figcaption{font-size:14px;line-height:1.5;color:var(--soft);margin-top:10px;max-width:70ch}
+svg{display:block;width:100%;overflow:visible}
+svg text{font-family:var(--sans);font-size:13px;fill:var(--fg)}
+svg .s{font-size:12px;fill:var(--soft)} svg .h{font-weight:650}
+table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.45}
+th,td{text-align:left;vertical-align:top;padding:8px 12px 8px 0;border-bottom:1px solid var(--line)}
+th{font-weight:650;border-bottom:2px solid var(--fg)} td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+ol.work{list-style:none;counter-reset:w;padding:0;margin:18px 0 20px;max-width:66ch} ol.work li{counter-increment:w;position:relative;padding-left:42px;margin:0 0 14px}
+ol.work li::before{content:counter(w);position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:650 14px/1 var(--sans);border:1.5px solid var(--fg)}
+.goal{font-weight:650}
+.problem{font-size:19px;line-height:1.5;margin-bottom:20px}
+.why{background:var(--fill);border-radius:var(--r);padding:16px 18px;max-width:none;margin:20px 0 0}
+.keep{background:var(--fill);border-radius:var(--r);padding:24px 24px 14px;margin:0 0 32px}.keep ul{list-style:none;padding:0;margin:0;max-width:62ch}.keep li{font-size:18px;line-height:1.45;padding:12px 0;border-top:1px solid var(--edge)}.keep li:first-child{border-top:0;padding-top:0}
+.lead{font-size:20px;line-height:1.5}
+.steps{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:2px}
+.steps button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:24px 104px 1fr;gap:4px;width:100%;cursor:pointer;
+padding:7px 10px;border-radius:var(--r);font-size:15px;line-height:1.4}
+.steps button:hover{background:var(--fill)}
+.steps button[aria-current=step]{background:var(--hotfill);box-shadow:inset 0 0 0 1.5px var(--hot)}
+.steps .who{font-weight:650}
+.ctl{display:flex;gap:8px;align-items:center;margin:0 0 14px;font-size:14px}
+.btn{font:600 14px var(--sans);color:var(--fg);background:var(--fill);border:1px solid var(--line);border-radius:var(--r);padding:8px 14px;cursor:pointer}
+.btn[data-go="1"]:not(:disabled){background:var(--fg);border-color:var(--fg);color:var(--on)}
+.btn:disabled{color:var(--soft);cursor:default}
+button:focus-visible,input:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+input[type=range]{width:100%;accent-color:var(--hot)}
+.bits{display:flex;gap:4px;align-items:flex-start;flex-wrap:wrap;margin:10px 0 4px}
+.grp{text-align:center;font-size:13px}.grp div{display:flex;gap:3px;margin-bottom:4px}
+.bit{font:600 16px var(--mono);width:28px;height:32px;display:grid;place-items:center;border:1px solid var(--edge);border-radius:4px}
+.grp.p .bit{border:2px solid var(--hot);background:var(--hotfill)}
+.bars{display:grid;gap:14px}
+.bar .l{display:flex;justify-content:space-between;gap:12px;font-size:15px}
+.bar .l b{white-space:nowrap}a{color:var(--hot)}
+.bar .t{height:22px;margin-top:4px;border-bottom:1px solid var(--line)}
+.bar .t i{display:block;height:100%;background:var(--soft)}
+.bar.on .t i{background:var(--hotbar)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+@media(max-width:560px){.two{grid-template-columns:1fr}.steps button{grid-template-columns:18px 86px 1fr;padding:7px 6px;font-size:14px}}
+.pick{display:grid;gap:4px;margin:0 0 14px}.pick label{font-weight:650;font-size:15px}
+.deeper td:first-child{white-space:nowrap;font-weight:650}
+.note{font-size:14px;color:var(--soft);max-width:72ch}
+pre{background:var(--fill);border-radius:var(--r);padding:14px 16px;overflow-x:auto;font:14px/1.55 var(--mono);margin:0 0 16px}
+.cut{display:flex;height:26px;border-radius:4px;overflow:hidden;gap:1px}.cut i{display:block;background:var(--soft);min-width:2px}.cut i.on{background:var(--hotbar)}
+.key{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:14px;margin-top:8px}
+.box{border:1px solid var(--edge);border-radius:6px;padding:9px 12px;text-align:center;font-size:14px}.box.hot{border:2px solid var(--hot);background:var(--hotfill)}
+.stack{display:grid;gap:6px}.row{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+@media(min-width:1200px){body{max-width:800px;margin:0 auto}}
+@media print{.ctl,input[type=range]{display:none}figure,table,tr,pre{break-inside:avoid}svg{height:auto}h2,h3{break-after:avoid}p,li{orphans:3;widows:3}}
+</style>
+</head>
+<body>
+<script>
+const NS='http://www.w3.org/2000/svg', $=id=>document.getElementById(id);
+const H='var(--hot)',L='var(--soft)',F='var(--fill)',E='var(--edge)';
+function el(p,n,a={},t){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;p.append(e);return e}
+/* Draw at the real width, and again whenever the width changes. */
+function fit(id,h,label,draw){const box=$(id);const go=()=>{const w=box.clientWidth;if(!w)return;box.textContent='';
+ const t=typeof h==='function'?h(w):h,s=el(box,'svg',{height:t,viewBox:`0 0 ${w} ${t}`,role:'img','aria-label':typeof label==='function'?label():label});draw(s,w)};
+ new ResizeObserver(go).observe(box);go();return go}
+function arrow(s,d,x,y,dir,c,o={}){el(s,'path',{d,fill:'none',stroke:c,'stroke-width':o.w||1.5,'stroke-dasharray':o.dash||'none'});
+ const a={r:[-8,-4,-8,4],l:[8,-4,8,4],d:[-4,-8,4,-8],u:[-4,8,4,8]}[dir];
+ el(s,'path',{d:`M${x+a[0]} ${y+a[1]}L${x} ${y}L${x+a[2]} ${y+a[3]}`,fill:'none',stroke:c,'stroke-width':o.w||1.5})}
+function rect(s,x,y,w,h,o={}){return el(s,'rect',{x,y,width:w,height:h,rx:4,fill:o.stroke===H&&!(o.dash&&o.dash!=='none')?'var(--hotfill)':o.fill||'none',stroke:o.stroke||E,'stroke-width':o.w||1,'stroke-dasharray':o.dash||'none'})}
+/* Columns of boxes joined by arrows. get() returns {alt, cols:[{t,u,items:[{t,s,u,hot,off}]}], links:[[col,row,col,row,hot]]}.
+   s is a short label for phones, u a second line, off a dashed empty box. */
+function columns(id,h,get){return fit(id,h,()=>get().alt,(s,w)=>{const st=get(),n=w<520,k=st.cols.length,cw=n?(w-(k-1)*30)/k:Math.min(k===2?260:176,(w-(k-1)*(k===2?60:w<720?62:90))/k),g=(w-k*cw)/(k-1),top=44,at=[];
+ st.cols.forEach((c,i)=>{const x=i*(cw+g),gap=c.items.length>5?4:12,bh=(h-top-10-(c.items.length-1)*gap)/c.items.length;
+  el(s,'text',{x,y:14,class:'h'},c.t);el(s,'text',{x,y:31,class:'s'},n&&c.us!=null?c.us:c.u);
+  at[i]=c.items.map((b,j)=>{const y=top+4+j*(bh+gap);
+   rect(s,x,y,cw,bh,{fill:b.off?'none':F,stroke:b.hot?H:E,w:b.hot?2.5:1,dash:b.off?'4 4':'none'});
+   const two=b.u&&bh>38;el(s,'text',{x:x+9,y:y+bh/2+(two?-3:5),class:b.off&&!b.hot&&!b.u?'s':(b.hot||b.u?'h':'')},n&&b.s!=null?b.s:b.t);
+   if(two)el(s,'text',{x:x+9,y:y+bh/2+15,class:'s'},n&&b.us!=null?b.us:b.u);return{x,y:y+bh/2}})});
+ for(const pass of[0,1])(st.links||[]).forEach(([a,i,b,j,hot])=>{if(!!hot!==!!pass)return;const p=at[a][i],q=at[b][j],r=b>a,x1=r?p.x+cw:p.x,x2=r?q.x-2:q.x+cw+2,m=(x2-x1)*.5;
+  arrow(s,`M${x1} ${p.y}C${x1+m} ${p.y} ${x2-m} ${q.y} ${x2+(r?-1:1)} ${q.y}`,x2,q.y,r?'r':'l',hot?H:L,{w:hot?2.5:1.2})})})}
+/* A list of steps that is always fully visible. Choosing one redraws the figure under it. steps: [who, what, state] */
+function stepper(id,steps,make){const box=$(id);box.innerHTML='<ol class="steps">'+steps.map((x,i)=>`<li><button data-i="${i}"><span>${i+1}</span><span class="who">${x[0]}</span><span>${x[1]}</span></button></li>`).join('')
+ +`</ol><div class="ctl"><button class="btn" data-go="-1">Back</button><button class="btn" data-go="1">Next step</button><span></span></div><div id="${id}-fig"></div>`;
+ let k=0;const [back,next]=box.querySelectorAll('.btn'),count=box.querySelector('.ctl span');
+ const redraw=make(id+'-fig',()=>({...steps[k][2],alt:`Step ${k+1}: ${steps[k][0]} ${steps[k][1]}.`}));
+ const go=i=>{k=Math.max(0,Math.min(steps.length-1,i));box.querySelectorAll('.steps button').forEach((b,j)=>j===k?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'));
+  back.disabled=k===0;next.disabled=k===steps.length-1;count.textContent=`${k+1} of ${steps.length}`;redraw()};
+ box.onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.i!=null?+b.dataset.i:k+ +b.dataset.go)};box.go=go;box.size=steps.length;go(0);
+ addEventListener('beforeprint',()=>go(steps.length-1))} /* on paper, show how it ends */
+/* Labelled bars on one scale from zero. rows: [label, value, shown, highlighted] */
+function bars(id,max,rows){$(id).className='bars';$(id).innerHTML=rows.map(([t,v,r,on])=>`<div class="bar${on?' on':''}"><div class="l"><span>${t}</span><span><b>${r}</b></span></div><div class="t"><i style="width:${100*v/max}%;min-width:${v?2:0}px"></i></div></div>`).join('')}
+/* Every measurement as a dot on one axis. rows: [label, values, note] */
+function strip(id,max,every,unit,rows){fit(id,30+rows.length*92,rows.map(r=>r[0]+': '+r[2]).join('. '),(s,w)=>{const x=v=>8+(w-16)*v/max;
+ rows.forEach(([t,vs,note],i)=>{const y=i*92;el(s,'text',{x:0,y:y+14,class:'h'},t);el(s,'text',{x:w,y:y+14,'text-anchor':'end',class:'s'},note);
+  const used={},col=v=>Math.round(x(v)/8);vs.forEach(v=>used[col(v)]=(used[col(v)]||0)+1);const lift=Math.min(5,50/Math.max(...Object.values(used))),seen={};
+  [...vs].sort((a,b)=>a-b).forEach(v=>{const c=col(v),n=seen[c]=(seen[c]||0)+1;el(s,'circle',{cx:x(v),cy:y+78-(n-1)*lift,r:4,fill:i?L:'var(--hotbar)',stroke:i?'none':H,'stroke-width':1,'fill-opacity':.8})});
+  el(s,'path',{d:`M8 ${y+83}H${w-8}`,stroke:E})});
+ for(let v=0;v<=max;v+=every)el(s,'text',{x:x(v),y:rows.length*92+12,'text-anchor':v===0?'start':v===max?'end':'middle',class:'s'},v+(v===max?' '+unit:''))})}
+/* A length of time cut into parts, to scale. parts: [label, amount, shown, highlighted] */
+function cut(id,parts){$(id).innerHTML='<div class="cut">'+parts.map(p=>`<i class="${p[3]?'on':''}" style="flex:${p[1]} 0 0"></i>`).join('')+'</div><div class="key">'+parts.map(p=>`<span>${p[3]?'<b class="term">'+p[0]+'</b>':p[0]} <b>${p[2]}</b></span>`).join('')+'</div>'}
+</script>
+<section>
+<p class="lead">Ten programs each load the same 256 MiB file and read all of it. Linux reports that they use 2,560 MiB between them. The real figure is 256.</p>
+<p>Then each program changes 10 MiB of its copy. None of them sees another's changes, and the file on disk stays as it was. The real figure goes up by about 100 MiB, and not by 2,560.</p>
+<p>This works because of one rule: <b>share everything, and copy a page only at the moment somebody writes to it</b>. It's called <b class="term">copy-on-write</b>. It lets one saved VM be woken many times, and it keeps the saved copy clean.</p>
+</section>
+
+<section>
+<h2><span class="no">1</span><span>The parts</span></h2>
+<div class="scroll"><table>
+<tr><th>Part</th><th>What it is</th></tr>
+<tr><td><b class="term">Shared map</b></td><td>A map where writes go to the file and everyone using it sees them.</td></tr>
+<tr><td><b class="term">Private map</b></td><td>A map where writes stay with the program that made them. The file never changes. Firecracker uses this kind for a woken VM.</td></tr>
+<tr><td><b class="term">Read-only mark</b></td><td>A setting on each page table entry. If a program writes to a page marked read-only, the CPU stops it with a page fault.</td></tr>
+<tr><td><b class="term">Reference count</b></td><td>The kernel's tally of how many page table entries point at a frame. At zero, the frame can be reused.</td></tr>
+</table></div>
+</section>
+
+<section>
+<h2><span class="no">2</span><span>One write, step by step</span></h2>
+<p>Programs A and B both have a private map of the same three-page file, and both have read all of it. Now A writes to page 1.</p>
+<figure><div id="c3-cow"></div>
+<figcaption>One page was copied, not three. B's entries never changed, and B wasn't paused.</figcaption></figure>
+<p>In lesson 1, a fault meant <i>there's nothing here yet</i>. In lesson 2, it meant <i>go and get this</i>. Now it means <i>make this mine first</i>. All three use the same hardware event, and the kernel's list tells it which case it has.</p>
+<p><b>Why mark the pages read-only?</b> It's the only way the kernel can find out. Ordinary writes go straight from the CPU to memory, and the kernel isn't told about them. The mark makes the first write to each page stop and ask.</p>
+<p><b>Why copy a whole page to change one byte?</b> The page table can only point at whole pages. So changing one byte in each of 1,000 pages costs as much memory as rewriting all 1,000.</p>
+</section>
+
+<section>
+<h2><span class="no">3</span><span>You've used this all along</span></h2>
+<p>On Linux, a program usually starts another by calling <code>fork</code>, which makes a copy of itself. The copy then normally loads a different program and throws its memory away.</p>
+<p>The simple version would copy all of the parent's memory, only to discard it a moment later. MIT's teaching system, xv6, really does that, and adding copy-on-write to it is one of the course's exercises. Linux shares the pages instead, so the cost of a fork is mostly copying the page table.</p>
+<p>The zero page from lesson 1 is the same trick once more: everyone shares one frame of zeros until they write.</p>
+</section>
+
+<section>
+<h2><span class="no">4</span><span>Counting shared memory without fooling yourself</span></h2>
+<p>If ten programs share a page, how much memory does each one use? Linux gives two answers:</p>
+<ul style="padding-left:20px;max-width:66ch">
+<li><b class="term">RSS</b> counts the page in full for all ten. It answers "how much could this program reach?"</li>
+<li><b class="term">PSS</b> gives each a tenth of it. It answers "what is this program's fair share?", and only PSS can be added up across programs.</li>
+</ul>
+<figure><div id="c3-pss"></div>
+<figcaption>Totals for ten programs sharing a 256 MiB file, less what they held before mapping it. Measured on box with <code>uv run python demos/pages.py share</code>, December 23, 2026. Three runs agreed to 0.1 MiB.</figcaption></figure>
+<p><b>A small puzzle in those numbers.</b> Ten programs each changed 10 MiB, so you'd expect 256 + 100 = 356. The total came out at 346. All ten changed <i>the same</i> 10 MiB of the file. Once the last one had its own copy, nobody was using the original 10 MiB any more, so it stopped being charged to anyone. It's still in the page cache, where Linux can drop it when it likes.</p>
+<p style="margin-bottom:0">This matters when you measure Dinghy. Add up the RSS of ten forked VMs and you'll report far more memory than they use. Look at a single PSS on its own and you may think a VM is smaller than it will be once its neighbours are gone.</p>
+</section>
+
+<section>
+<h2><span class="no">5</span><span>Worked example: ten VMs, one snapshot</span></h2>
+<p class="problem"><b>The problem.</b> Ten VMs wake from one 2 GB snapshot. Each then writes to 100 MB of its memory. How much real memory do they need?</p>
+<ol class="work">
+<li><span class="goal">Find the shared part.</span> One copy of the snapshot: at most 2 GB, however many VMs there are.</li>
+<li><span class="goal">Find each VM's private part.</span> 100 MB of copied pages each. For ten, 1 GB.</li>
+<li><span class="goal">Add them.</span> <b>About 3 GB,</b> compared with 20 GB for ten separate copies.</li>
+<li><span class="goal">Say what you assumed.</span> That "100 MB written" means 100 MB of <i>pages</i>, and not 100 MB of scattered bytes on many more pages. That every VM started from the same file on the same machine. And that the whole 2 GB gets read by somebody. If not, the shared part is smaller.</li>
+</ol>
+<p>Now change the numbers. The sharing is large at the start, and it wears away as the VMs go their own ways.</p>
+<figure>
+<div class="pick"><label for="c3-n">VMs: <span id="c3-nv">10</span></label><input id="c3-n" type="range" min="1" max="20" value="10">
+<label for="c3-w">Changed by each VM: <span id="c3-wv">100 MB</span></label><input id="c3-w" type="range" min="0" max="2000" step="50" value="100"></div>
+<div id="c3-tot"></div>
+<figcaption>Arithmetic for a 2 GB snapshot, not a measurement. It counts the whole snapshot as staying in memory. At 2,000 MB each, sharing saves nothing.</figcaption></figure>
+<p style="margin-bottom:0"><b>What wears it away?</b> Everything that writes, including the VM's own Linux. Two VMs may even load the same new program and end up with identical pages, but the kernel won't notice. It shares pages that <i>came from</i> the same place, not pages that happen to match.</p>
+</section>
+
+<section>
+<h2><span class="no">6</span><span>The same trick on disk</span></h2>
+<p>A VM needs its own disk as well as its own memory. Copying a disk image in full is slow, and Btrfs, the file system on your laptop, can do better. Its files are lists of blocks, and two files are allowed to list the same blocks. A copy made that way is called a <b class="term">reflink</b>.</p>
+<figure><div class="two"><div><div id="c3-d1"></div></div><div><div id="c3-d2"></div></div></div>
+<figcaption>Left: right after a reflink copy, both files list the same three blocks. Right: after the copy changes block 1, only that block is separate.</figcaption></figure>
+<p>For a 256 MiB file on box, a reflink took 2 to 35 ms and a full copy took 1,960 to 2,840 ms. (Three runs of <code>demos/pages.py reflink</code>, December 23, 2026, with each copy saved to disk before the clock stopped.) The bigger the file, the wider the gap, because a reflink copies the list and not the data.</p>
+<p>CodeSandbox used exactly this pair, copy-on-write for memory and for disk. Copying a paused VM's files had taken several seconds. They reported that sharing blocks cut the copy to about 50 ms.</p>
+<p style="margin-bottom:0">Not every file system can do this. The usual Linux one, ext4, can't.</p>
+</section>
+
+<section style="margin-bottom:8px">
+<div class="keep"><h2>What to keep</h2>
+<ul>
+<li>Share pages, mark them read-only, and copy one only when somebody writes to it.</li>
+<li>With a private map, writes never reach the file. That's why a snapshot can be used again.</li>
+<li>Extra VMs cost what they change. The saving shrinks as they run.</li>
+<li>Use PSS to add up memory across programs that share.</li>
+</ul></div>
+<div class="scroll"><table>
+<tr><th>Easy to believe</th><th>What's true</th></tr>
+<tr><td>Ten VMs from one snapshot need ten times the memory.</td><td>They need one copy, plus what each one changes.</td></tr>
+<tr><td>Changing one byte costs one byte.</td><td>It costs a whole page, 4 KiB.</td></tr>
+<tr><td>Copy-on-write makes writes free.</td><td>The first write to each page is slower: a fault and a copy.</td></tr>
+</table></div>
+<h3>Go deeper</h3>
+<div class="scroll"><table class="deeper">
+<tr><td>Watch</td><td><a href="https://www.youtube.com/watch?v=ViUwLytKzTY">Neil Rhodes, Copy-On-Write Fork</a> (8 min). He draws the read-only marks and reference counts changing. The steps in part 2 follow the same order.</td></tr>
+<tr><td>Read</td><td><a href="https://pages.cs.wisc.edu/~remzi/OSTEP/vm-complete.pdf">OSTEP chapter 23</a>, the short part on "Other Neat Tricks": demand zeroing and copy-on-write, and where they came from.</td></tr>
+<tr><td>Read</td><td><a href="https://pdos.csail.mit.edu/6.1810/2024/xv6/book-riscv-rev4.pdf">The xv6 book</a>, the part on page-fault exceptions in chapter 4. It connects lessons 1, 2 and 3 in about three pages.</td></tr>
+</table></div>
+<p class="note" style="margin:16px 0 0">Sources, read December 23, 2026: the relevant parts of the links above, <a href="https://www.youtube.com/watch?v=8hVLcyBkSXY">Kanich's mmap lecture</a> (shared and private maps), <a href="https://man7.org/linux/man-pages/man2/fork.2.html">the fork manual</a>, <a href="https://btrfs.readthedocs.io/en/latest/Reflink.html">Btrfs on reflinks</a> and <a href="https://dev.to/codesandboxio/how-we-clone-a-running-vm-in-2-seconds-39m3">CodeSandbox</a>. That ext4 lacks reflinks comes from <a href="https://www.buildbuddy.io/blog/fast-runners-at-scale">BuildBuddy</a>, seen only as a search excerpt.</p>
+<h3>Talk it through</h3>
+<p>Once lab 3 runs, ask an AI assistant to question you on chapter 3, one question at a time. Give it this page to work from.</p>
+</section>
+<script>{
+const S=(o={})=>{const a=o.moved?3:1;return{cols:[
+ {t:'Program A',u:'its entries',items:[0,1,2].map(i=>({t:'page '+i,u:i===1&&o.moved?'can write':'read-only',hot:o.a&&i===1}))},
+ {t:'Frames',u:'real memory',items:[0,1,2,3].map(i=>({t:i<3?'file page '+i:(o.copy?(o.done?'A’s page 1':'copy of 1'):'free'),s:i<3?'file '+i:(o.copy?(o.done?'A’s 1':'copy'):'free'),hot:o.f===i,off:i===3&&!o.copy}))},
+ {t:'Program B',u:'its entries',items:[0,1,2].map(i=>({t:'page '+i,u:'read-only',hot:o.b&&i===1}))}],
+ links:[[0,0,1,0],[0,1,1,a,o.a],[0,2,1,2],[2,0,1,0],[2,1,1,1,o.b],[2,2,1,2]]}};
+stepper('c3-cow',[['Both','read the file. Their entries point at the same frames',S()],['Program A','writes to page 1',S({a:1})],['CPU','sees the read-only mark and calls the kernel',S({a:1})],
+['Kernel','checks its list: A’s map is private and A may write, so this isn’t an error',S({a:1})],['Kernel','copies frame 1 into a free frame',S({copy:1,f:3,a:1})],
+['Kernel','points A’s page 1 at the copy and allows writes',S({copy:1,moved:1,f:3,a:1})],['Program A','runs the write again, and it lands in A’s own frame',S({copy:1,moved:1,done:1,f:3,a:1})],
+['Program B','reads page 1 and still sees the original',S({copy:1,moved:1,done:1,f:1,b:1})]],(f,get)=>columns(f,280,get));
+bars('c3-pss',2560.6,[['After reading, added up as RSS',2560.6,'2,561 MiB'],['After reading, added up as PSS',256.1,'256 MiB',1],['After each changed 10 MiB, as RSS',2560.6,'2,561 MiB'],['After each changed 10 MiB, as PSS',346.1,'346 MiB',1]]);
+const tot=()=>{const n=+$('c3-n').value,w=+$('c3-w').value,f=v=>(v/1000).toFixed(1)+' GB',a=n*2000,b=2000+n*w;$('c3-nv').textContent=n;$('c3-wv').textContent=w.toLocaleString('en')+' MB';
+ bars('c3-tot',42000,[['Separate copies',a,f(a)],['Sharing one snapshot',b,f(b),1]])};
+$('c3-n').oninput=$('c3-w').oninput=tot;tot();
+const disk=(id,ch)=>columns(id,230,()=>({alt:ch?'The copy lists blocks 0, 2 and a new block 1.':'Both files list blocks 0, 1 and 2.',cols:[{t:ch?'After a change':'Right after copying',u:'files',items:[{t:'original'},{t:'copy',hot:ch}]},
+ {t:'',u:'blocks on disk',us:'blocks',items:[{t:'block 0'},{t:'block 1'},{t:'block 2'},...(ch?[{t:'new block 1',s:'new 1',hot:1}]:[])]}],links:[[0,0,1,0],[0,0,1,1],[0,0,1,2],[0,1,1,0],[0,1,1,ch?3:1,ch],[0,1,1,2]]}));
+disk('c3-d1',0);disk('c3-d2',1);
+}</script>
+</body>
+</html>

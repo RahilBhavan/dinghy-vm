@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 6: When to sleep, and how to prove it helped</title>
+<style>
+/* Host theme first, light fallbacks second, so the file also opens on its own. */
+:root{--fg:var(--foreground,#1b2024);--soft:var(--muted-foreground,#59636b);--line:var(--border,#c9d0d4);--edge:color-mix(in srgb,var(--fg) 42%,transparent);
+--fill:var(--secondary,#eef1f2);--hot:var(--chart-1,var(--primary,#0b6e69));--hotfill:color-mix(in srgb,var(--hot) 20%,transparent);--hotbar:var(--hot);--on:var(--background,#fff);--bad:var(--destructive,#b3261e);
+--sans:var(--font-sans,system-ui,sans-serif);--mono:var(--font-mono,ui-monospace,monospace);--r:var(--radius,8px)}
+*{box-sizing:border-box}
+body{margin:0;color:var(--fg);font:16px/1.6 var(--sans)}
+section{margin:0 0 60px}
+h2{font-size:26px;line-height:1.2;margin:0 0 14px;font-weight:700;letter-spacing:-.01em;text-wrap:balance;display:flex;gap:.5em}
+h2 .no{color:var(--hot);font-variant-numeric:tabular-nums}
+h3{font-size:18px;margin:32px 0 8px;font-weight:650}
+p{margin:0 0 14px;max-width:66ch;text-wrap:pretty}
+b.term{color:var(--hot);font-weight:650}
+code,.m{font-family:var(--mono);font-size:.9em}
+figure{margin:26px 0 30px}
+figcaption{font-size:14px;line-height:1.5;color:var(--soft);margin-top:10px;max-width:70ch}
+svg{display:block;width:100%;overflow:visible}
+svg text{font-family:var(--sans);font-size:13px;fill:var(--fg)}
+svg .s{font-size:12px;fill:var(--soft)} svg .h{font-weight:650}
+table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.45}
+th,td{text-align:left;vertical-align:top;padding:8px 12px 8px 0;border-bottom:1px solid var(--line)}
+th{font-weight:650;border-bottom:2px solid var(--fg)} td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+ol.work{list-style:none;counter-reset:w;padding:0;margin:18px 0 20px;max-width:66ch} ol.work li{counter-increment:w;position:relative;padding-left:42px;margin:0 0 14px}
+ol.work li::before{content:counter(w);position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:650 14px/1 var(--sans);border:1.5px solid var(--fg)}
+.goal{font-weight:650}
+.problem{font-size:19px;line-height:1.5;margin-bottom:20px}
+.why{background:var(--fill);border-radius:var(--r);padding:16px 18px;max-width:none;margin:20px 0 0}
+.keep{background:var(--fill);border-radius:var(--r);padding:24px 24px 14px;margin:0 0 32px}.keep ul{list-style:none;padding:0;margin:0;max-width:62ch}.keep li{font-size:18px;line-height:1.45;padding:12px 0;border-top:1px solid var(--edge)}.keep li:first-child{border-top:0;padding-top:0}
+.lead{font-size:20px;line-height:1.5}
+.steps{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:2px}
+.steps button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:24px 104px 1fr;gap:4px;width:100%;cursor:pointer;
+padding:7px 10px;border-radius:var(--r);font-size:15px;line-height:1.4}
+.steps button:hover{background:var(--fill)}
+.steps button[aria-current=step]{background:var(--hotfill);box-shadow:inset 0 0 0 1.5px var(--hot)}
+.steps .who{font-weight:650}
+.ctl{display:flex;gap:8px;align-items:center;margin:0 0 14px;font-size:14px}
+.btn{font:600 14px var(--sans);color:var(--fg);background:var(--fill);border:1px solid var(--line);border-radius:var(--r);padding:8px 14px;cursor:pointer}
+.btn[data-go="1"]:not(:disabled){background:var(--fg);border-color:var(--fg);color:var(--on)}
+.btn:disabled{color:var(--soft);cursor:default}
+button:focus-visible,input:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+input[type=range]{width:100%;accent-color:var(--hot)}
+.bits{display:flex;gap:4px;align-items:flex-start;flex-wrap:wrap;margin:10px 0 4px}
+.grp{text-align:center;font-size:13px}.grp div{display:flex;gap:3px;margin-bottom:4px}
+.bit{font:600 16px var(--mono);width:28px;height:32px;display:grid;place-items:center;border:1px solid var(--edge);border-radius:4px}
+.grp.p .bit{border:2px solid var(--hot);background:var(--hotfill)}
+.bars{display:grid;gap:14px}
+.bar .l{display:flex;justify-content:space-between;gap:12px;font-size:15px}
+.bar .l b{white-space:nowrap}a{color:var(--hot)}
+.bar .t{height:22px;margin-top:4px;border-bottom:1px solid var(--line)}
+.bar .t i{display:block;height:100%;background:var(--soft)}
+.bar.on .t i{background:var(--hotbar)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+@media(max-width:560px){.two{grid-template-columns:1fr}.steps button{grid-template-columns:18px 86px 1fr;padding:7px 6px;font-size:14px}}
+.pick{display:grid;gap:4px;margin:0 0 14px}.pick label{font-weight:650;font-size:15px}
+.deeper td:first-child{white-space:nowrap;font-weight:650}
+.note{font-size:14px;color:var(--soft);max-width:72ch}
+pre{background:var(--fill);border-radius:var(--r);padding:14px 16px;overflow-x:auto;font:14px/1.55 var(--mono);margin:0 0 16px}
+.cut{display:flex;height:26px;border-radius:4px;overflow:hidden;gap:1px}.cut i{display:block;background:var(--soft);min-width:2px}.cut i.on{background:var(--hotbar)}
+.key{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:14px;margin-top:8px}
+.box{border:1px solid var(--edge);border-radius:6px;padding:9px 12px;text-align:center;font-size:14px}.box.hot{border:2px solid var(--hot);background:var(--hotfill)}
+.stack{display:grid;gap:6px}.row{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+@media(min-width:1200px){body{max-width:800px;margin:0 auto}}
+@media print{.ctl,input[type=range]{display:none}figure,table,tr,pre{break-inside:avoid}svg{height:auto}h2,h3{break-after:avoid}p,li{orphans:3;widows:3}}
+</style>
+</head>
+<body>
+<script>
+const NS='http://www.w3.org/2000/svg', $=id=>document.getElementById(id);
+const H='var(--hot)',L='var(--soft)',F='var(--fill)',E='var(--edge)';
+function el(p,n,a={},t){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;p.append(e);return e}
+/* Draw at the real width, and again whenever the width changes. */
+function fit(id,h,label,draw){const box=$(id);const go=()=>{const w=box.clientWidth;if(!w)return;box.textContent='';
+ const t=typeof h==='function'?h(w):h,s=el(box,'svg',{height:t,viewBox:`0 0 ${w} ${t}`,role:'img','aria-label':typeof label==='function'?label():label});draw(s,w)};
+ new ResizeObserver(go).observe(box);go();return go}
+function arrow(s,d,x,y,dir,c,o={}){el(s,'path',{d,fill:'none',stroke:c,'stroke-width':o.w||1.5,'stroke-dasharray':o.dash||'none'});
+ const a={r:[-8,-4,-8,4],l:[8,-4,8,4],d:[-4,-8,4,-8],u:[-4,8,4,8]}[dir];
+ el(s,'path',{d:`M${x+a[0]} ${y+a[1]}L${x} ${y}L${x+a[2]} ${y+a[3]}`,fill:'none',stroke:c,'stroke-width':o.w||1.5})}
+function rect(s,x,y,w,h,o={}){return el(s,'rect',{x,y,width:w,height:h,rx:4,fill:o.stroke===H&&!(o.dash&&o.dash!=='none')?'var(--hotfill)':o.fill||'none',stroke:o.stroke||E,'stroke-width':o.w||1,'stroke-dasharray':o.dash||'none'})}
+/* Columns of boxes joined by arrows. get() returns {alt, cols:[{t,u,items:[{t,s,u,hot,off}]}], links:[[col,row,col,row,hot]]}.
+   s is a short label for phones, u a second line, off a dashed empty box. */
+function columns(id,h,get){return fit(id,h,()=>get().alt,(s,w)=>{const st=get(),n=w<520,k=st.cols.length,cw=n?(w-(k-1)*30)/k:Math.min(k===2?260:176,(w-(k-1)*(k===2?60:w<720?62:90))/k),g=(w-k*cw)/(k-1),top=44,at=[];
+ st.cols.forEach((c,i)=>{const x=i*(cw+g),gap=c.items.length>5?4:12,bh=(h-top-10-(c.items.length-1)*gap)/c.items.length;
+  el(s,'text',{x,y:14,class:'h'},c.t);el(s,'text',{x,y:31,class:'s'},n&&c.us!=null?c.us:c.u);
+  at[i]=c.items.map((b,j)=>{const y=top+4+j*(bh+gap);
+   rect(s,x,y,cw,bh,{fill:b.off?'none':F,stroke:b.hot?H:E,w:b.hot?2.5:1,dash:b.off?'4 4':'none'});
+   const two=b.u&&bh>38;el(s,'text',{x:x+9,y:y+bh/2+(two?-3:5),class:b.off&&!b.hot&&!b.u?'s':(b.hot||b.u?'h':'')},n&&b.s!=null?b.s:b.t);
+   if(two)el(s,'text',{x:x+9,y:y+bh/2+15,class:'s'},n&&b.us!=null?b.us:b.u);return{x,y:y+bh/2}})});
+ for(const pass of[0,1])(st.links||[]).forEach(([a,i,b,j,hot])=>{if(!!hot!==!!pass)return;const p=at[a][i],q=at[b][j],r=b>a,x1=r?p.x+cw:p.x,x2=r?q.x-2:q.x+cw+2,m=(x2-x1)*.5;
+  arrow(s,`M${x1} ${p.y}C${x1+m} ${p.y} ${x2-m} ${q.y} ${x2+(r?-1:1)} ${q.y}`,x2,q.y,r?'r':'l',hot?H:L,{w:hot?2.5:1.2})})})}
+/* A list of steps that is always fully visible. Choosing one redraws the figure under it. steps: [who, what, state] */
+function stepper(id,steps,make){const box=$(id);box.innerHTML='<ol class="steps">'+steps.map((x,i)=>`<li><button data-i="${i}"><span>${i+1}</span><span class="who">${x[0]}</span><span>${x[1]}</span></button></li>`).join('')
+ +`</ol><div class="ctl"><button class="btn" data-go="-1">Back</button><button class="btn" data-go="1">Next step</button><span></span></div><div id="${id}-fig"></div>`;
+ let k=0;const [back,next]=box.querySelectorAll('.btn'),count=box.querySelector('.ctl span');
+ const redraw=make(id+'-fig',()=>({...steps[k][2],alt:`Step ${k+1}: ${steps[k][0]} ${steps[k][1]}.`}));
+ const go=i=>{k=Math.max(0,Math.min(steps.length-1,i));box.querySelectorAll('.steps button').forEach((b,j)=>j===k?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'));
+  back.disabled=k===0;next.disabled=k===steps.length-1;count.textContent=`${k+1} of ${steps.length}`;redraw()};
+ box.onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.i!=null?+b.dataset.i:k+ +b.dataset.go)};box.go=go;box.size=steps.length;go(0);
+ addEventListener('beforeprint',()=>go(steps.length-1))} /* on paper, show how it ends */
+/* Labelled bars on one scale from zero. rows: [label, value, shown, highlighted] */
+function bars(id,max,rows){$(id).className='bars';$(id).innerHTML=rows.map(([t,v,r,on])=>`<div class="bar${on?' on':''}"><div class="l"><span>${t}</span><span><b>${r}</b></span></div><div class="t"><i style="width:${100*v/max}%;min-width:${v?2:0}px"></i></div></div>`).join('')}
+/* Every measurement as a dot on one axis. rows: [label, values, note] */
+function strip(id,max,every,unit,rows){fit(id,30+rows.length*92,rows.map(r=>r[0]+': '+r[2]).join('. '),(s,w)=>{const x=v=>8+(w-16)*v/max;
+ rows.forEach(([t,vs,note],i)=>{const y=i*92;el(s,'text',{x:0,y:y+14,class:'h'},t);el(s,'text',{x:w,y:y+14,'text-anchor':'end',class:'s'},note);
+  const used={},col=v=>Math.round(x(v)/8);vs.forEach(v=>used[col(v)]=(used[col(v)]||0)+1);const lift=Math.min(5,50/Math.max(...Object.values(used))),seen={};
+  [...vs].sort((a,b)=>a-b).forEach(v=>{const c=col(v),n=seen[c]=(seen[c]||0)+1;el(s,'circle',{cx:x(v),cy:y+78-(n-1)*lift,r:4,fill:i?L:'var(--hotbar)',stroke:i?'none':H,'stroke-width':1,'fill-opacity':.8})});
+  el(s,'path',{d:`M8 ${y+83}H${w-8}`,stroke:E})});
+ for(let v=0;v<=max;v+=every)el(s,'text',{x:x(v),y:rows.length*92+12,'text-anchor':v===0?'start':v===max?'end':'middle',class:'s'},v+(v===max?' '+unit:''))})}
+/* A length of time cut into parts, to scale. parts: [label, amount, shown, highlighted] */
+function cut(id,parts){$(id).innerHTML='<div class="cut">'+parts.map(p=>`<i class="${p[3]?'on':''}" style="flex:${p[1]} 0 0"></i>`).join('')+'</div><div class="key">'+parts.map(p=>`<span>${p[3]?'<b class="term">'+p[0]+'</b>':p[0]} <b>${p[2]}</b></span>`).join('')+'</div>'}
+</script>
+<section>
+<p class="lead">I woke the same VM 80 times. When its snapshot was in the page cache, the typical wake took 11 milliseconds, too short to notice. One of those wakes took 239.</p>
+<p>If you tell people "it wakes in 11 ms", you're telling the truth and they'll still be annoyed. This lesson covers the two judgements left once the mechanism works: <b>when is sleeping worth it</b>, and <b>how do you show that it helped</b>?</p>
+</section>
+
+<section>
+<h2><span class="no">1</span><span>The parts</span></h2>
+<div class="scroll"><table>
+<tr><th>Part</th><th>What it is</th></tr>
+<tr><td><b class="term">Gap</b></td><td>The time between one request finishing and the next arriving.</td></tr>
+<tr><td><b class="term">Idle timeout</b></td><td>How long to wait in silence before putting the VM to sleep.</td></tr>
+<tr><td><b class="term">Median</b></td><td>The middle measurement. Half are faster and half are slower. Also written p50.</td></tr>
+<tr><td><b class="term">p99</b></td><td>The time that 99 in 100 requests beat. It describes the bad days. The slow end as a whole is called the <b class="term">tail</b>.</td></tr>
+</table></div>
+</section>
+
+<section>
+<h2><span class="no">2</span><span>What a sleep buys, and what it costs</span></h2>
+<p>A VM gets a request every 30 seconds. Saving it takes 2 seconds and waking it takes 50 ms. Here's one 30-second cycle, drawn to scale.</p>
+<figure><div id="c6-cycle"></div>
+<figcaption>A toy example with made-up times. The time spent answering the request is left out.</figcaption></figure>
+<p>The memory is free for 28 of the 30 seconds, which looks like an easy yes. But sleeping has three costs, and the picture shows only the first:</p>
+<ol class="work">
+<li><span class="goal">Time.</span> The first request after each sleep waits for the wake. If a request arrives during the save, it waits for that too.</li>
+<li><span class="goal">Disk writes.</span> Every save writes all of the VM's memory. Part 5 works out what that adds up to.</li>
+<li><span class="goal">Risk.</span> Each cycle is another chance to hit the problems in lesson 5, such as a dropped connection.</li>
+</ol>
+<p>Try other gaps. The save and the wake cost the same every time, so short gaps are mostly spent on them.</p>
+<figure><div class="pick"><label for="c6-gap">Gap between requests: <span id="c6-gv">30 s</span></label><input id="c6-gap" type="range" min="1" max="120" value="30"></div>
+<div id="c6-try"></div><p id="c6-say" aria-live="polite" style="margin:12px 0 0"></p>
+<figcaption>Arithmetic with a 2 s save and a 50 ms wake.</figcaption></figure>
+</section>
+
+<section>
+<h2><span class="no">3</span><span>You don't know how long the gap will be</span></h2>
+<p>If you could see the next request coming, deciding would be easy. You can't. There's an old puzzle with the same shape: you're going skiing for an unknown number of days. Renting costs $1 a day and buying costs $10. When should you buy?</p>
+<p>The answer is to rent until you've spent about what buying costs, and then buy. You'll sometimes regret it, but you never pay more than twice what you'd have paid with perfect knowledge.</p>
+<p>Here, holding memory while you wait is the rent, and one save plus one wake is the purchase. So a sensible first timeout is <b>the point where holding on has cost as much as sleeping would</b>. The hard part is putting both in the same units, because one is memory and the other is delay and disk wear. That's a choice you make, and one to write down.</p>
+<h3>What real services do</h3>
+<div class="scroll"><table>
+<tr><th>Who</th><th>What they do</th></tr>
+<tr><td>AWS and Azure functions, as described in a 2020 paper</td><td>Kept a finished function in memory for a fixed 10 or 20 minutes.</td></tr>
+<tr><td>The same paper's proposal, tested on Azure's records</td><td>Learn each app's usual gaps, and choose its timeout from those.</td></tr>
+<tr><td>Fly.io</td><td>Looks for idle machines every few minutes. Can save them with Firecracker snapshots, and says waking takes a few hundred ms. Recommends this only up to 2 GB of memory.</td></tr>
+<tr><td>CodeSandbox, for its own small tools</td><td>Wakes on a request, sleeps again after 5 minutes.</td></tr>
+</table></div>
+<p style="margin:16px 0 0">The 2020 paper also shows why this is worth doing. Of the applications in Azure's records, 81% were called once a minute or less on average, and 45% once an hour or less. Most were idle nearly all of the time.</p>
+</section>
+
+<section>
+<h2><span class="no">4</span><span>How do you know it's idle?</span></h2>
+<p>Every single signal gets something wrong:</p>
+<div class="scroll"><table>
+<tr><th>Signal</th><th>When it misleads</th></tr>
+<tr><td>No recent requests</td><td>A long build is still running, started by a request that ended ages ago.</td></tr>
+<tr><td>Low CPU use</td><td>A program is waiting for a disk, or for an answer from another machine.</td></tr>
+<tr><td>No commands running</td><td>A web server is a command that never ends. It would count as busy for ever.</td></tr>
+<tr><td>No open connections</td><td>A forgotten browser tab can hold one open all day.</td></tr>
+</table></div>
+<p style="margin-top:16px"><b>The hard case is an AI agent.</b> It works in bursts. It runs a command, then waits while a model somewhere else thinks. A 2026 study of coding agents found that 40 to 45% of a task's time went on the model's reasoning. Meanwhile, the agent's own program sat at around 185 MB, with peaks many times higher when it ran tools.</p>
+<p>By CPU, that wait looks idle. But there's an open connection to the model, and lesson 5 says that sleeping may drop it. The wait may also last only seconds, which is shorter than the save. So for a waiting agent, "no CPU" must not mean "go to sleep". A longer silence, with no connections and no commands, might.</p>
+<p style="margin-bottom:0">A good rule combines signals, and when they disagree it stays awake. Staying up by mistake costs a little memory. Sleeping by mistake breaks someone's work.</p>
+</section>
+
+<section>
+<h2><span class="no">5</span><span>Worked example: a request every 30 seconds</span></h2>
+<p class="problem"><b>The problem.</b> From part 2: a request every 30 seconds, a 2-second save and a 50 ms wake. Should the VM sleep between requests?</p>
+<ol class="work">
+<li><span class="goal">Work out what's gained.</span> Memory is free for 30 − 2 − 0.05, or about 28 of every 30 seconds. That's 93% of the time.</li>
+<li><span class="goal">Work out the delay.</span> Every request waits an extra 50 ms, more if its pages come from disk. For a person at a keyboard, that's fine.</li>
+<li><span class="goal">Work out the disk writes.</span> The question doesn't say how large the VM is, and this is where it matters. Say 8 GB. A day has 2,880 cycles of 30 seconds. 2,880 × 8 GB is <b>23 TB written every day</b>, for one VM.</li>
+<li><span class="goal">Decide.</span> <b>No, not like this.</b> Drives wear out as they're written, and one VM would keep this one writing constantly. Waiting a few minutes before sleeping would mean this VM never sleeps at all, and that's the right result for a VM this busy.</li>
+</ol>
+<p>So what else do you need to know? The VM's size. Whether gaps are really regular or only average 30 seconds. Whether anything else wants the memory, because freeing memory nobody needs gains nothing. And how slow the slowest wakes are.</p>
+<h3>The same steps, different numbers</h3>
+<p>The same 8 GB VM is used from 9 to 5 and then left alone overnight.</p>
+<ol class="work">
+<li>Gained: its memory for 16 hours, less one save.</li>
+<li>Delay: one slow wake, the next morning.</li>
+<li>Writes: 8 GB, once.</li>
+<li>Decision: clearly yes. It's the same VM and the same mechanism. Only the gap changed.</li>
+</ol>
+</section>
+
+<section>
+<h2><span class="no">6</span><span>Every wake, not the average one</span></h2>
+<p>Here are all 80 wakes of the test VM. I alternated between two situations: the snapshot already in the page cache, and the snapshot only on disk. The clock ran from starting a new process to the guest's first answer.</p>
+<figure><div id="c6-strip"></div>
+<figcaption>Each dot is one wake. A 512 MiB VM that had touched 50 MiB. Measured on box with <code>uv run python demos/vm.py wake</code>, December 23, 2026, while other work was running. The cache state was checked before every wake.</figcaption></figure>
+<ol class="work">
+<li><span class="goal">The cache is worth a factor of five.</span> The median is 11 ms with it and 55 ms without. That's lesson 2, seen from outside.</li>
+<li><span class="goal">Most cached wakes agree closely.</span> 38 of the 40 took under 22 ms.</li>
+<li><span class="goal">Two didn't.</span> They took 146 and 239 ms, longer than nearly every uncached wake. I don't know why. The laptop was busy, and something else may have been using the CPU or the disk. An honest report shows them and says so.</li>
+</ol>
+<p><b>What you can't say from this.</b> You can't state a p99. That's about the worst 1 in 100, and there are only 40 of each. Give the median, the slowest, and how many you ran.</p>
+<p><b>Why the tail matters so much.</b> Google's engineers give this example. A server answers quickly 99 times in 100, and takes over a second the other time. If one page needs answers from 100 servers like that, 63% of pages take over a second. A rare problem in one part becomes a common problem for the whole.</p>
+</section>
+
+<section>
+<h2><span class="no">7</span><span>What Dinghy will have to show</span></h2>
+<p>The design asks one question: <i>how much host memory does sleeping an idle VM give back, and what does it cost the next request?</i> Answering it takes three measurements.</p>
+<div class="scroll"><table>
+<tr><th>Measure</th><th>Do it this way</th><th>The mistake to avoid</th></tr>
+<tr><td>Memory given back</td><td>From the host, for the whole Firecracker process. Use PSS if VMs share.</td><td>Asking the guest (lesson 4), or adding up RSS (lesson 3)</td></tr>
+<tr><td>Time for the next request</td><td>From the request arriving to its first output. Every run, cached and uncached.</td><td>Stopping the clock when the VM says it has resumed (lesson 2)</td></tr>
+<tr><td>Correctness</td><td>Same programs, same data, right time, disk intact.</td><td>Checking only that it answers (lesson 5)</td></tr>
+</table></div>
+<p style="margin-top:16px"><b>The last trap</b> is two requests arriving while the VM is asleep. If each one starts a wake, you get two computers from one snapshot, and you've seen what that does to a disk. The first request must do the waking while the second waits for it. That's why step 3 of the design says two requests at once must cause exactly one wake.</p>
+</section>
+
+<section style="margin-bottom:8px">
+<div class="keep"><h2>What to keep</h2>
+<ul>
+<li>Sleeping pays when the gap is long compared with saving and waking. Count the disk writes too.</li>
+<li>If you can't predict the gap, wait until holding on has cost as much as sleeping would.</li>
+<li>No single signal means idle. When signals disagree, stay awake.</li>
+<li>Time from request to first output, show every run, and say what was cached.</li>
+</ul></div>
+<div class="scroll"><table>
+<tr><th>Easy to believe</th><th>What's true</th></tr>
+<tr><td>No CPU use means idle.</td><td>It may be waiting for an answer over a connection that sleep would break.</td></tr>
+<tr><td>The average wake time tells you how it feels.</td><td>People remember the slow ones. Show those too.</td></tr>
+<tr><td>Sleeping sooner always saves more.</td><td>Below a certain gap you mostly pay for saving and waking.</td></tr>
+</table></div>
+<h3>Go deeper</h3>
+<div class="scroll"><table class="deeper">
+<tr><td>Read</td><td><a href="https://research.google/pubs/the-tail-at-scale/">Dean and Barroso, The Tail at Scale</a>. Short and clear on why rare slowness spreads. The first two pages are enough for now.</td></tr>
+<tr><td>Read</td><td><a href="https://arxiv.org/abs/2003.03423">Serverless in the Wild</a>, sections 3 and 4. Real records of how idle things are, then a way to choose timeouts.</td></tr>
+<tr><td>Read</td><td><a href="https://fly.io/docs/reference/suspend-resume/">Fly.io, Machine Suspend and Resume</a>. A live product close to what Dinghy does, with its limits listed.</td></tr>
+<tr><td>Watch</td><td><a href="https://www.youtube.com/watch?v=lJ8ydIuPFeU">Gil Tene, How NOT to Measure Latency</a> (43 min). A well-known talk on this lesson's subject. I couldn't get its transcript, so nothing here is taken from it.</td></tr>
+</table></div>
+<p class="note" style="margin:16px 0 0">Sources, read December 23, 2026: the relevant parts of the first three links, <a href="https://fly.io/docs/launch/autostop-autostart/">Fly.io on stopping idle machines</a>, <a href="https://arxiv.org/abs/2602.09345">AgentCgroup</a> (coding agents), <a href="https://en.wikipedia.org/wiki/Ski_rental_problem">the ski rental problem</a> and <a href="https://dev.to/codesandboxio/how-we-clone-a-running-vm-in-2-seconds-39m3">CodeSandbox</a>. The Tail at Scale was read from a saved copy, and that link wasn't opened.</p>
+<h3>Talk it through</h3>
+<p>Once lab 6 runs, ask an AI assistant to question you on chapter 6, one question at a time. Give it this page to work from.</p>
+</section>
+<script>{
+cut('c6-cycle',[['Saving',2,'2 s'],['Asleep, memory free',27.95,'27.95 s',1],['Waking',.05,'0.05 s']]);
+const go=()=>{const g=+$('c6-gap').value,free=Math.max(0,g-2.05),p=Math.round(100*free/g);$('c6-gv').textContent=g+' s';
+ cut('c6-try',free?[['Saving and waking',2.05,'2.05 s'],['Memory free',free,free.toFixed(2)+' s',1]]:[['Saving and waking',2.05,'2.05 s']]);
+ $('c6-say').textContent=free?`The memory is free for ${p}% of the gap.`:'The next request arrives before the save and wake are done, so nothing is gained.'};
+$('c6-gap').oninput=go;go();
+const cached=[10.5,10.3,9.9,11.2,9.3,146.3,9.8,10.4,14.1,12.4,21.7,11.9,11,238.8,15.4,12.1,10,18.1,18,12.1,8.7,11.1,10,12.3,13,13.5,10.5,8,12.2,10.4,18.9,12.3,16.5,7.8,7.7,10.2,10.9,10.5,9.1,13.9];
+const disk=[35.8,60,92.5,46.3,108.4,54.3,182.2,103.9,40.5,36.3,68.4,68.6,95.4,48.5,151.8,84.4,35.8,43.1,42.6,132.9,54.9,42.8,39.9,90.1,71.3,64.1,89.1,38.2,108.6,35.4,77.6,39.3,86.7,45.7,66,37.9,38,32.1,29.6,47];
+strip('c6-strip',250,50,'ms',[['In the page cache',cached,'median 11, slowest 239'],['From disk',disk,'median 55, slowest 182']]);
+}</script>
+</body>
+</html>

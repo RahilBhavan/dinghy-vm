@@ -1,0 +1,18 @@
+<section class="intro" id="start">
+<p class="lead">This book explains everything behind Dinghy, a small tool that puts an idle virtual machine to sleep, gives its memory back, and wakes it when somebody needs it.</p>
+<p>It was written in December 2026 by Claude, an AI model, for Rahil Bhavan, from university lectures, textbooks, research papers, engineering blogs, manuals and measurements taken on one laptop. It assumes you can read a little Python and know nothing about operating systems.</p>
+</section>
+<section>
+<h2>The argument in one page</h2>
+<ol class="toc">{contents}</ol>
+<p>Put together: a VM is a process (4). Its memory is a promise that's kept only when touched (1), so an idle VM holds whatever it once touched. Save that memory to a file and end the process, and the host gets all of it back. To wake the VM, map the file (2), so that it starts at once and fetches what it needs. Map it privately (3), so the saved copy stays clean. Then mind everything the save couldn't hold (5), and do it only when it's worth it (6).</p>
+</section>
+<section>
+<h2>How to use it</h2>
+<ul class="plain">
+<li><b>Read the chapters in order.</b> Each uses the ones before it.</li>
+<li><b>There are no quizzes.</b> Every problem is worked through in full. Each chapter ends with a way to be questioned on it.</li>
+<li><b>Write the lab after each chapter.</b> Reading explains an idea, and the lab makes it yours. They're in chapter order in the <a href="#labs">list of labs</a>.</li>
+<li><b>Check where numbers come from.</b> Each is marked as measured, taken from a source, plain arithmetic, or made up for an example. Measurements are from one busy laptop, so yours will differ.</li>
+</ul>
+</section>

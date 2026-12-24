@@ -1,0 +1,15 @@
+#!/usr/local/bin/python3
+"""A notebook that lives only in memory. It survives because Dinghy saves the memory, not because it writes a file."""
+import json
+import sys
+
+notes: list[str] = []
+for line in sys.stdin:
+    command, _, text = line.strip().partition(" ")
+    if command == "add":
+        notes.append(text)
+        print(len(notes), flush=True)
+    elif command == "list":
+        print(json.dumps(notes), flush=True)  # always one line, always flushed
+    else:
+        print("say: add TEXT, or list", flush=True)

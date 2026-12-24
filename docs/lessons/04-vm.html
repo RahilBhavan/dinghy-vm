@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 4: A virtual machine is an ordinary process</title>
+<style>
+/* Host theme first, light fallbacks second, so the file also opens on its own. */
+:root{--fg:var(--foreground,#1b2024);--soft:var(--muted-foreground,#59636b);--line:var(--border,#c9d0d4);--edge:color-mix(in srgb,var(--fg) 42%,transparent);
+--fill:var(--secondary,#eef1f2);--hot:var(--chart-1,var(--primary,#0b6e69));--hotfill:color-mix(in srgb,var(--hot) 20%,transparent);--hotbar:var(--hot);--on:var(--background,#fff);--bad:var(--destructive,#b3261e);
+--sans:var(--font-sans,system-ui,sans-serif);--mono:var(--font-mono,ui-monospace,monospace);--r:var(--radius,8px)}
+*{box-sizing:border-box}
+body{margin:0;color:var(--fg);font:16px/1.6 var(--sans)}
+section{margin:0 0 60px}
+h2{font-size:26px;line-height:1.2;margin:0 0 14px;font-weight:700;letter-spacing:-.01em;text-wrap:balance;display:flex;gap:.5em}
+h2 .no{color:var(--hot);font-variant-numeric:tabular-nums}
+h3{font-size:18px;margin:32px 0 8px;font-weight:650}
+p{margin:0 0 14px;max-width:66ch;text-wrap:pretty}
+b.term{color:var(--hot);font-weight:650}
+code,.m{font-family:var(--mono);font-size:.9em}
+figure{margin:26px 0 30px}
+figcaption{font-size:14px;line-height:1.5;color:var(--soft);margin-top:10px;max-width:70ch}
+svg{display:block;width:100%;overflow:visible}
+svg text{font-family:var(--sans);font-size:13px;fill:var(--fg)}
+svg .s{font-size:12px;fill:var(--soft)} svg .h{font-weight:650}
+table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.45}
+th,td{text-align:left;vertical-align:top;padding:8px 12px 8px 0;border-bottom:1px solid var(--line)}
+th{font-weight:650;border-bottom:2px solid var(--fg)} td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+ol.work{list-style:none;counter-reset:w;padding:0;margin:18px 0 20px;max-width:66ch} ol.work li{counter-increment:w;position:relative;padding-left:42px;margin:0 0 14px}
+ol.work li::before{content:counter(w);position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:650 14px/1 var(--sans);border:1.5px solid var(--fg)}
+.goal{font-weight:650}
+.problem{font-size:19px;line-height:1.5;margin-bottom:20px}
+.why{background:var(--fill);border-radius:var(--r);padding:16px 18px;max-width:none;margin:20px 0 0}
+.keep{background:var(--fill);border-radius:var(--r);padding:24px 24px 14px;margin:0 0 32px}.keep ul{list-style:none;padding:0;margin:0;max-width:62ch}.keep li{font-size:18px;line-height:1.45;padding:12px 0;border-top:1px solid var(--edge)}.keep li:first-child{border-top:0;padding-top:0}
+.lead{font-size:20px;line-height:1.5}
+.steps{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:2px}
+.steps button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:24px 104px 1fr;gap:4px;width:100%;cursor:pointer;
+padding:7px 10px;border-radius:var(--r);font-size:15px;line-height:1.4}
+.steps button:hover{background:var(--fill)}
+.steps button[aria-current=step]{background:var(--hotfill);box-shadow:inset 0 0 0 1.5px var(--hot)}
+.steps .who{font-weight:650}
+.ctl{display:flex;gap:8px;align-items:center;margin:0 0 14px;font-size:14px}
+.btn{font:600 14px var(--sans);color:var(--fg);background:var(--fill);border:1px solid var(--line);border-radius:var(--r);padding:8px 14px;cursor:pointer}
+.btn[data-go="1"]:not(:disabled){background:var(--fg);border-color:var(--fg);color:var(--on)}
+.btn:disabled{color:var(--soft);cursor:default}
+button:focus-visible,input:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+input[type=range]{width:100%;accent-color:var(--hot)}
+.bits{display:flex;gap:4px;align-items:flex-start;flex-wrap:wrap;margin:10px 0 4px}
+.grp{text-align:center;font-size:13px}.grp div{display:flex;gap:3px;margin-bottom:4px}
+.bit{font:600 16px var(--mono);width:28px;height:32px;display:grid;place-items:center;border:1px solid var(--edge);border-radius:4px}
+.grp.p .bit{border:2px solid var(--hot);background:var(--hotfill)}
+.bars{display:grid;gap:14px}
+.bar .l{display:flex;justify-content:space-between;gap:12px;font-size:15px}
+.bar .l b{white-space:nowrap}a{color:var(--hot)}
+.bar .t{height:22px;margin-top:4px;border-bottom:1px solid var(--line)}
+.bar .t i{display:block;height:100%;background:var(--soft)}
+.bar.on .t i{background:var(--hotbar)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+@media(max-width:560px){.two{grid-template-columns:1fr}.steps button{grid-template-columns:18px 86px 1fr;padding:7px 6px;font-size:14px}}
+.pick{display:grid;gap:4px;margin:0 0 14px}.pick label{font-weight:650;font-size:15px}
+.deeper td:first-child{white-space:nowrap;font-weight:650}
+.note{font-size:14px;color:var(--soft);max-width:72ch}
+pre{background:var(--fill);border-radius:var(--r);padding:14px 16px;overflow-x:auto;font:14px/1.55 var(--mono);margin:0 0 16px}
+.cut{display:flex;height:26px;border-radius:4px;overflow:hidden;gap:1px}.cut i{display:block;background:var(--soft);min-width:2px}.cut i.on{background:var(--hotbar)}
+.key{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:14px;margin-top:8px}
+.box{border:1px solid var(--edge);border-radius:6px;padding:9px 12px;text-align:center;font-size:14px}.box.hot{border:2px solid var(--hot);background:var(--hotfill)}
+.stack{display:grid;gap:6px}.row{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+@media(min-width:1200px){body{max-width:800px;margin:0 auto}}
+@media print{.ctl,input[type=range]{display:none}figure,table,tr,pre{break-inside:avoid}svg{height:auto}h2,h3{break-after:avoid}p,li{orphans:3;widows:3}}
+</style>
+</head>
+<body>
+<script>
+const NS='http://www.w3.org/2000/svg', $=id=>document.getElementById(id);
+const H='var(--hot)',L='var(--soft)',F='var(--fill)',E='var(--edge)';
+function el(p,n,a={},t){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;p.append(e);return e}
+/* Draw at the real width, and again whenever the width changes. */
+function fit(id,h,label,draw){const box=$(id);const go=()=>{const w=box.clientWidth;if(!w)return;box.textContent='';
+ const t=typeof h==='function'?h(w):h,s=el(box,'svg',{height:t,viewBox:`0 0 ${w} ${t}`,role:'img','aria-label':typeof label==='function'?label():label});draw(s,w)};
+ new ResizeObserver(go).observe(box);go();return go}
+function arrow(s,d,x,y,dir,c,o={}){el(s,'path',{d,fill:'none',stroke:c,'stroke-width':o.w||1.5,'stroke-dasharray':o.dash||'none'});
+ const a={r:[-8,-4,-8,4],l:[8,-4,8,4],d:[-4,-8,4,-8],u:[-4,8,4,8]}[dir];
+ el(s,'path',{d:`M${x+a[0]} ${y+a[1]}L${x} ${y}L${x+a[2]} ${y+a[3]}`,fill:'none',stroke:c,'stroke-width':o.w||1.5})}
+function rect(s,x,y,w,h,o={}){return el(s,'rect',{x,y,width:w,height:h,rx:4,fill:o.stroke===H&&!(o.dash&&o.dash!=='none')?'var(--hotfill)':o.fill||'none',stroke:o.stroke||E,'stroke-width':o.w||1,'stroke-dasharray':o.dash||'none'})}
+/* Columns of boxes joined by arrows. get() returns {alt, cols:[{t,u,items:[{t,s,u,hot,off}]}], links:[[col,row,col,row,hot]]}.
+   s is a short label for phones, u a second line, off a dashed empty box. */
+function columns(id,h,get){return fit(id,h,()=>get().alt,(s,w)=>{const st=get(),n=w<520,k=st.cols.length,cw=n?(w-(k-1)*30)/k:Math.min(k===2?260:176,(w-(k-1)*(k===2?60:w<720?62:90))/k),g=(w-k*cw)/(k-1),top=44,at=[];
+ st.cols.forEach((c,i)=>{const x=i*(cw+g),gap=c.items.length>5?4:12,bh=(h-top-10-(c.items.length-1)*gap)/c.items.length;
+  el(s,'text',{x,y:14,class:'h'},c.t);el(s,'text',{x,y:31,class:'s'},n&&c.us!=null?c.us:c.u);
+  at[i]=c.items.map((b,j)=>{const y=top+4+j*(bh+gap);
+   rect(s,x,y,cw,bh,{fill:b.off?'none':F,stroke:b.hot?H:E,w:b.hot?2.5:1,dash:b.off?'4 4':'none'});
+   const two=b.u&&bh>38;el(s,'text',{x:x+9,y:y+bh/2+(two?-3:5),class:b.off&&!b.hot&&!b.u?'s':(b.hot||b.u?'h':'')},n&&b.s!=null?b.s:b.t);
+   if(two)el(s,'text',{x:x+9,y:y+bh/2+15,class:'s'},n&&b.us!=null?b.us:b.u);return{x,y:y+bh/2}})});
+ for(const pass of[0,1])(st.links||[]).forEach(([a,i,b,j,hot])=>{if(!!hot!==!!pass)return;const p=at[a][i],q=at[b][j],r=b>a,x1=r?p.x+cw:p.x,x2=r?q.x-2:q.x+cw+2,m=(x2-x1)*.5;
+  arrow(s,`M${x1} ${p.y}C${x1+m} ${p.y} ${x2-m} ${q.y} ${x2+(r?-1:1)} ${q.y}`,x2,q.y,r?'r':'l',hot?H:L,{w:hot?2.5:1.2})})})}
+/* A list of steps that is always fully visible. Choosing one redraws the figure under it. steps: [who, what, state] */
+function stepper(id,steps,make){const box=$(id);box.innerHTML='<ol class="steps">'+steps.map((x,i)=>`<li><button data-i="${i}"><span>${i+1}</span><span class="who">${x[0]}</span><span>${x[1]}</span></button></li>`).join('')
+ +`</ol><div class="ctl"><button class="btn" data-go="-1">Back</button><button class="btn" data-go="1">Next step</button><span></span></div><div id="${id}-fig"></div>`;
+ let k=0;const [back,next]=box.querySelectorAll('.btn'),count=box.querySelector('.ctl span');
+ const redraw=make(id+'-fig',()=>({...steps[k][2],alt:`Step ${k+1}: ${steps[k][0]} ${steps[k][1]}.`}));
+ const go=i=>{k=Math.max(0,Math.min(steps.length-1,i));box.querySelectorAll('.steps button').forEach((b,j)=>j===k?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'));
+  back.disabled=k===0;next.disabled=k===steps.length-1;count.textContent=`${k+1} of ${steps.length}`;redraw()};
+ box.onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.i!=null?+b.dataset.i:k+ +b.dataset.go)};box.go=go;box.size=steps.length;go(0);
+ addEventListener('beforeprint',()=>go(steps.length-1))} /* on paper, show how it ends */
+/* Labelled bars on one scale from zero. rows: [label, value, shown, highlighted] */
+function bars(id,max,rows){$(id).className='bars';$(id).innerHTML=rows.map(([t,v,r,on])=>`<div class="bar${on?' on':''}"><div class="l"><span>${t}</span><span><b>${r}</b></span></div><div class="t"><i style="width:${100*v/max}%;min-width:${v?2:0}px"></i></div></div>`).join('')}
+/* Every measurement as a dot on one axis. rows: [label, values, note] */
+function strip(id,max,every,unit,rows){fit(id,30+rows.length*92,rows.map(r=>r[0]+': '+r[2]).join('. '),(s,w)=>{const x=v=>8+(w-16)*v/max;
+ rows.forEach(([t,vs,note],i)=>{const y=i*92;el(s,'text',{x:0,y:y+14,class:'h'},t);el(s,'text',{x:w,y:y+14,'text-anchor':'end',class:'s'},note);
+  const used={},col=v=>Math.round(x(v)/8);vs.forEach(v=>used[col(v)]=(used[col(v)]||0)+1);const lift=Math.min(5,50/Math.max(...Object.values(used))),seen={};
+  [...vs].sort((a,b)=>a-b).forEach(v=>{const c=col(v),n=seen[c]=(seen[c]||0)+1;el(s,'circle',{cx:x(v),cy:y+78-(n-1)*lift,r:4,fill:i?L:'var(--hotbar)',stroke:i?'none':H,'stroke-width':1,'fill-opacity':.8})});
+  el(s,'path',{d:`M8 ${y+83}H${w-8}`,stroke:E})});
+ for(let v=0;v<=max;v+=every)el(s,'text',{x:x(v),y:rows.length*92+12,'text-anchor':v===0?'start':v===max?'end':'middle',class:'s'},v+(v===max?' '+unit:''))})}
+/* A length of time cut into parts, to scale. parts: [label, amount, shown, highlighted] */
+function cut(id,parts){$(id).innerHTML='<div class="cut">'+parts.map(p=>`<i class="${p[3]?'on':''}" style="flex:${p[1]} 0 0"></i>`).join('')+'</div><div class="key">'+parts.map(p=>`<span>${p[3]?'<b class="term">'+p[0]+'</b>':p[0]} <b>${p[2]}</b></span>`).join('')+'</div>'}
+</script>
+<section>
+<p class="lead">A virtual machine is a whole computer. It has its own Linux, its own programs and its own idea of how much memory it has. Look for it from the host and you'll find one ordinary process, in the same list as your browser.</p>
+<p>That's good news for Dinghy. We don't need special tools to see what a VM costs, or to take its memory back. <b>To the host, the VM's memory is just that process's memory,</b> and you already know how process memory works.</p>
+</section>
+
+<section>
+<h2><span class="no">1</span><span>The parts</span></h2>
+<div class="scroll"><table>
+<tr><th>Part</th><th>What it is</th></tr>
+<tr><td><b class="term">Host</b> and <b class="term">guest</b></td><td>The host is the real machine and its Linux. The guest is everything inside the VM.</td></tr>
+<tr><td><b class="term">KVM</b></td><td>The part of the host's Linux that switches a CPU into a special mode where it can run a guest directly and safely.</td></tr>
+<tr><td><b class="term">Firecracker</b></td><td>A normal program that asks KVM to run a guest and plays the part of its hardware. A program like this is called a virtual machine monitor, or VMM. One Firecracker process runs one VM.</td></tr>
+<tr><td><b class="term">Virtual CPU</b></td><td>A thread in the Firecracker process. When the host runs that thread, the guest runs.</td></tr>
+<tr><td><b class="term">VM exit</b></td><td>The moment a CPU stops running the guest and goes back to the host, because something needs attention.</td></tr>
+</table></div>
+</section>
+
+<section>
+<h2><span class="no">2</span><span>How a container differs</span></h2>
+<figure><div class="two">
+<div><p class="goal" style="margin:0 0 8px">Containers</p><div class="stack"><div class="row"><div class="box">program</div><div class="box">program</div></div><div class="box hot">the host's Linux</div><div class="box">hardware</div></div></div>
+<div><p class="goal" style="margin:0 0 8px">Virtual machines</p><div class="stack"><div class="row"><div class="box">program</div><div class="box">program</div></div><div class="row"><div class="box hot">its own Linux</div><div class="box hot">its own Linux</div></div><div class="row"><div class="box">Firecracker</div><div class="box">Firecracker</div></div><div class="box">the host's Linux, with KVM</div><div class="box">hardware</div></div></div>
+</div><figcaption>The outlined box is the kernel that each program talks to.</figcaption></figure>
+<p>A container is a group of ordinary programs with a restricted view. They all use the host's one kernel. If you want to save a container, you have to collect its open files, connections and timers from all over that kernel, where they're mixed in with everyone else's.</p>
+<p>A VM's kernel is <i>inside its own memory</i>. Copy that memory and you've copied the kernel, its open files, its timers and every running program, without needing to understand any of them. That's the reason Dinghy uses VMs.</p>
+</section>
+
+<section>
+<h2><span class="no">3</span><span>How a guest runs at full speed</span></h2>
+<p>You could run a guest by reading each of its instructions and acting it out in software. That works, and it's slow. The better idea is to let the real CPU run the guest's instructions directly, and step in only when the guest tries something it can't be allowed to do.</p>
+<p>Modern CPUs have a mode for this. In guest mode, the guest's kernel can manage its own programs and page tables without asking anyone. The CPU keeps a few things for the host, and touching one of those causes a VM exit.</p>
+<p>So the main loop of a program like Firecracker is short. Simplified:</p>
+<pre>set aside memory for the guest
+load the guest's kernel into it
+repeat:
+    ask KVM to run this virtual CPU      # the guest runs here
+    look at why it came back             # a VM exit
+    deal with it: a virtual disk request, a message, a shutdown</pre>
+<p>An article on LWN builds a tiny version of this from scratch. Its guest adds two numbers, prints the answer and stops, which takes only a few exits. The number of exits matters because each one interrupts the guest.</p>
+</section>
+
+<section>
+<h2><span class="no">4</span><span>Two translations instead of one</span></h2>
+<p>The guest's Linux believes it has real memory, starting at frame 0. It can't be right, because the host is using frame 0. So the CPU translates twice:</p>
+<ol class="work">
+<li>The <b>guest's page table</b> turns a guest program's page into a guest frame. The guest kernel controls this one.</li>
+<li>A <b>second table</b> turns that guest frame into a real host frame. The host controls this one, and the guest can't see it. Intel calls it the extended page table and AMD, which makes your laptop's CPU, calls it the nested page table.</li>
+</ol>
+<p>Here's the toy machine from lesson 1, now running as a guest. A program in it writes to address 37.</p>
+<ol class="work">
+<li><span class="goal">Split.</span> 37 is page 2, offset 5.</li>
+<li><span class="goal">First table.</span> The guest says page 2 is in guest frame 1. So the guest thinks the byte is at 1 × 16 + 5 = 21.</li>
+<li><span class="goal">Second table.</span> The host says guest frame 1 is in host frame 6. So the byte is really at 6 × 16 + 5 = <b>101</b>.</li>
+</ol>
+<p>The offset survives both steps. Now watch the first touch, when neither table has an entry yet.</p>
+<figure><div id="c4-two"></div>
+<figcaption>There are two faults with two owners. The guest's Linux handles the first and never learns about the second.</figcaption></figure>
+<p>So "touched" now has a precise meaning: a guest frame costs the host nothing until the second table has an entry for it. And once it has one, <b>only the host can take it out</b>.</p>
+</section>
+
+<section>
+<h2><span class="no">5</span><span>Watching a real VM</span></h2>
+<p>I booted a tiny VM on your laptop three times, promising it a different amount of memory each time. It has no disk and no network. Its only program answers questions from the host. This is how much real memory its Firecracker process held:</p>
+<div class="scroll"><table>
+<tr><th>Memory promised</th><th class="n">After booting</th><th class="n">After touching 50 MiB</th><th class="n">After freeing it</th></tr>
+<tr><td>256 MiB</td><td class="n">52 MiB</td><td class="n">94 MiB</td><td class="n"><b>94 MiB</b></td></tr>
+<tr><td>1,024 MiB</td><td class="n">64 MiB</td><td class="n">107 MiB</td><td class="n"><b>107 MiB</b></td></tr>
+<tr><td>4,096 MiB</td><td class="n">185 MiB</td><td class="n">235 MiB</td><td class="n"><b>235 MiB</b></td></tr>
+</table></div>
+<p class="note" style="margin:10px 0 18px">Measured on box with <code>uv run python demos/vm.py memory</code>, December 23, 2026. The middle of three runs, which agreed to 0.5 MiB. Firecracker 1.18.0, guest Linux 6.1.155, one virtual CPU.</p>
+<ol class="work">
+<li><span class="goal">The promise is nearly free, but not quite.</span> A VM with 16 times the memory held about 130 MiB more just by booting. The guest's Linux keeps a record for every frame it thinks it has, so more frames means more records. This is the overhead lesson 1 left open.</li>
+<li><span class="goal">Touching costs what you'd expect, or a bit less.</span> The two smaller VMs grew by only 42 to 44 MiB for a 50 MiB touch. The likely reason is that the guest reused frames it had already touched while booting. I haven't confirmed that.</li>
+<li><span class="goal">Freeing gave the host nothing back.</span> Not one MiB, in any run.</li>
+</ol>
+<p style="margin-bottom:0">Touching 50 MiB a second time added only 0 to 3.5 MiB. The guest picked frames that already had a place in the second table. So a VM's cost is a high-water mark: it rises, and stays there.</p>
+</section>
+
+<section>
+<h2><span class="no">6</span><span>Worked example: the guest frees 1 GB</span></h2>
+<p class="problem"><b>The problem.</b> A build inside a VM finishes and frees 1 GB. Does the host get it back?</p>
+<ol class="work">
+<li><span class="goal">Say what "free" does.</span> The guest's Linux moves those guest frames onto its own list of spare frames. That's a change to a list in the guest's memory.</li>
+<li><span class="goal">Look for a message to the host.</span> There isn't one. No instruction the host watches was used, so there was no exit and no fault.</li>
+<li><span class="goal">Look at the second table.</span> It still points at 1 GB of real frames. As far as the host knows, they hold important data.</li>
+<li><span class="goal">Answer.</span> <b>No.</b> The guest reports 1 GB more free. The host sees no change.</li>
+</ol>
+<h3>Three ways to get it back</h3>
+<div class="scroll"><table>
+<tr><th>Way</th><th>How it works</th><th>The catch</th></tr>
+<tr><td><b class="term">Balloon</b></td><td>A helper in the guest asks its own Linux for memory, then tells the host which frames it got. Nobody in the guest is using them, so the host can take them.</td><td>The guest has to cooperate. If the balloon grows too large, guest programs run short.</td></tr>
+<tr><td>Swap the VM out</td><td>The host writes frames to disk without telling the guest.</td><td>The host can't tell useful frames from free ones, so it may save rubbish and evict what's needed.</td></tr>
+<tr><td>End the process</td><td>Save the VM first, then stop Firecracker. The host gets everything back.</td><td>The VM isn't running any more. That's lesson 5.</td></tr>
+</table></div>
+<h3>The same steps, different numbers</h3>
+<p>A 4 GB VM reads a 1.5 GB file and then sits idle. Its programs are using 200 MB.</p>
+<ol class="work">
+<li>The guest's page cache (lesson 2, now inside the guest) kept the file, so 1.5 GB of guest frames were touched.</li>
+<li>Asked how much memory is available, the guest counts that cache as available, because it could drop it.</li>
+<li>The host holds about 1.7 GB plus overhead for a VM that's using 200 MB.</li>
+</ol>
+<p style="margin-bottom:0">Ending the process gets back all 1.7 GB, whatever it was used for. That's why Dinghy measures memory from the host, and never only by asking the guest.</p>
+</section>
+
+<section style="margin-bottom:8px">
+<div class="keep"><h2>What to keep</h2>
+<ul>
+<li>One VM is one host process. Its virtual CPUs are threads, and its memory is a range that process asked for.</li>
+<li>The guest runs directly on the CPU. A VM exit is when the host steps in.</li>
+<li>Two tables: the guest's own, then the host's. The host pays for entries in the second.</li>
+<li>Guest memory goes up when touched, and doesn't come down when freed.</li>
+</ul></div>
+<div class="scroll"><table>
+<tr><th>Easy to believe</th><th>What's true</th></tr>
+<tr><td>VMs are slow because everything is simulated.</td><td>Ordinary instructions run directly on the CPU. Exits are the slow part.</td></tr>
+<tr><td>The guest knows how much real memory it's using.</td><td>It only knows its own view. The host's number can be far higher.</td></tr>
+<tr><td>An 8 GB VM takes 8 GB.</td><td>It takes what it has touched, plus some bookkeeping that grows with its size.</td></tr>
+</table></div>
+<h3>Go deeper</h3>
+<div class="scroll"><table class="deeper">
+<tr><td>Watch</td><td><a href="https://www.youtube.com/watch?v=cwruf1ERAKM">Firecracker at NSDI 2020</a> (20 min). The people who built it explain why. At 9:10 they get to giving each VM only the memory it uses.</td></tr>
+<tr><td>Read</td><td><a href="https://pdos.csail.mit.edu/6.1810/2023/lec/l-vmm.txt">MIT 6.1810, Virtual Machines</a>. Lecture notes that go from "act out every instruction" to hardware support. Stop at the part on Dune.</td></tr>
+<tr><td>Build</td><td><a href="https://lwn.net/Articles/658511/">LWN, Using the KVM API</a>. A complete tiny VMM in C, explained line by line. Worth typing in if you want to see a VM exit yourself.</td></tr>
+</table></div>
+<p class="note" style="margin:16px 0 0">Sources, read December 23, 2026: the relevant parts of the links above, <a href="https://pages.cs.wisc.edu/~remzi/OSTEP/vmm-intro.pdf">OSTEP appendix B</a> (two levels of tables), <a href="https://github.com/firecracker-microvm/firecracker/blob/main/docs/design.md">Firecracker's design</a> (processes and threads) and <a href="https://github.com/firecracker-microvm/firecracker/blob/main/docs/ballooning.md">its balloon guide</a>. The AMD name is background knowledge. In the 1,024 MiB run, the guest's own count of free memory didn't rise after the free, though it did at the other two sizes. I don't know why. The host's numbers don't depend on it.</p>
+<h3>Talk it through</h3>
+<p>Once lab 4 runs, ask an AI assistant to question you on chapter 4, one question at a time. Give it this page to work from.</p>
+</section>
+<script>{
+const S=(o={})=>({cols:[
+ {t:'Guest’s pages',u:'what its program sees',us:'program’s view',items:[0,1,2].map(i=>({t:'page '+i,hot:o.p&&i===2}))},
+ {t:'Guest’s frames',u:'what its Linux sees',us:'guest’s view',items:[0,1,2,3].map(i=>({t:i===0?'0: page 0':i===2?'2: page 1':i===1&&o.g?'1: page 2':i+': free',hot:o.gf&&i===1,off:i===3||(i===1&&!o.g)}))},
+ {t:'Host’s frames',u:'real memory',items:[2,3,4,5,6,7].map(i=>({t:i===3?'3: guest’s 0':i===4?'4: guest’s 2':i===6&&o.h?(o.done?'6: guest’s 1':'6: zeros'):i===2?'2: browser':i+': free',s:i===3?'3: guest 0':i===4?'4: guest 2':i===6&&o.h?(o.done?'6: guest 1':'6: zeros'):i===2?'2: other':i+': free',hot:o.hf&&i===6,off:i===5||i===7||(i===6&&!o.h)}))}],
+ links:[[0,0,1,0],[0,1,1,2],[1,0,2,1],[1,2,2,2],...(o.g?[[0,2,1,1,o.l1]]:[]),...(o.done?[[1,1,2,4,o.l2]]:[])]});
+stepper('c4-two',[['Guest program','writes to address 37, in page 2',S({p:1})],['CPU','finds the guest’s table empty and calls the guest’s Linux',S({p:1})],
+['Guest’s Linux','picks its free frame 1 and fills in the first table',S({p:1,g:1,gf:1,l1:1})],['CPU','tries again, but the second table has nothing for guest frame 1: a VM exit',S({g:1,gf:1})],
+['Host’s Linux','sees that the address is inside memory Firecracker asked for',S({g:1,gf:1})],['Host’s Linux','takes a real frame, 6, and fills it with zeros',S({g:1,gf:1,h:1,hf:1})],
+['Host’s Linux','fills in the second table and restarts the guest',S({g:1,gf:1,h:1,hf:1,done:1,l2:1})],['Guest program','completes its write, at real address 101',S({p:1,g:1,gf:1,l1:1,h:1,hf:1,done:1,l2:1})]],(f,get)=>columns(f,300,get));
+}</script>
+</body>
+</html>

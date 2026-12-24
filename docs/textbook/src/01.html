@@ -1,0 +1,213 @@
+<!-- 1 | 01-memory | Memory is a promise until you touch it | Asking for memory and using it are separate events. A page fault turns one into the other. -->
+
+<section>
+<p class="lead">Your laptop has about 30 GiB of memory. Suppose you start ten virtual machines and give each one 8 GB. That's 80 GB promised from a machine that doesn't have it, and yet all ten can start and run.</p>
+<p>This lesson explains how that works. The short answer is that <b>being given memory and using memory are two separate events</b>, and the gap between them can be huge. Dinghy lives in that gap.</p>
+</section>
+
+<section>
+<h2>1. The five parts</h2>
+<p>Here are the parts, before we watch them work together. Each one has one job.</p>
+<figure><div id="c1-parts"></div>
+<figcaption>Follow the solid arrows for a normal memory access. The kernel isn't on that path at all. The CPU calls it only when the page table has no answer.</figcaption></figure>
+<div class="scroll"><table>
+<tr><th>Part</th><th>What it is</th></tr>
+<tr><td><b class="term">Virtual address</b></td><td>The number a program uses to name a byte of memory. It's private to that program. Two programs can both use address 5000 and mean different bytes.</td></tr>
+<tr><td><b class="term">Page</b></td><td>A fixed-size block of those addresses. On your laptop, 4,096 bytes (4 KiB).</td></tr>
+<tr><td><b class="term">Frame</b></td><td>A page-sized slot in the real memory chips. A page is the content; a frame is a place to put it.</td></tr>
+<tr><td><b class="term">Page table</b></td><td>One per program. For each page, it says which frame holds it, or says nothing.</td></tr>
+<tr><td><b class="term">Kernel</b></td><td>The core of Linux. It alone hands out frames and fills in page tables.</td></tr>
+</table></div>
+</section>
+
+<section>
+<h2>2. How an address finds its byte</h2>
+<p>Real memory is too big to draw, so we'll use a toy computer. A program here has only 64 bytes of addresses, cut into 4 pages of 16 bytes. The machine has 8 frames.</p>
+<p>Say the program reads address 21. Three steps turn that into a real location:</p>
+<ol class="work">
+<li><span class="goal">Split the address.</span> 21 ÷ 16 is 1, remainder 5. So this is page 1, and the byte is 5 places into that page. That distance is called the <b class="term">offset</b>.</li>
+<li><span class="goal">Look up the page.</span> Entry 1 in the page table says frame 7.</li>
+<li><span class="goal">Rebuild the address.</span> Frame 7 starts at 7 × 16 = 112. Add the same offset: 112 + 5 = <b>117</b>. That's the real location.</li>
+</ol>
+<p>Drag the slider to follow any other address. As you move within one page, only the offset changes. When you cross into the next page, the frame jumps somewhere unrelated.</p>
+<figure>
+<label for="c1-addr" style="font-weight:650">Virtual address <span id="c1-aval" class="m">21</span></label>
+<input id="c1-addr" type="range" min="0" max="63" value="21">
+<div class="bits" id="c1-bits"></div>
+<p id="c1-calc" class="m" aria-live="polite" style="margin:6px 0 14px"></p>
+<div id="c1-m1"></div>
+<figcaption>The pages are neighbours on the left and scattered on the right. The program can't tell. Toy example from <i>Operating Systems: Three Easy Pieces</i>, chapter 18.</figcaption></figure>
+<p><b>Isn't that slow?</b> The page table is itself in memory, so each access would need extra ones to look it up. The CPU avoids this by remembering recent answers in a small, very fast store called the <b class="term">TLB</b>. Most accesses find their answer there and never read the table.</p>
+<p><b>Why the division is free.</b> 16 is a power of two, so in binary the split is just a cut. The first two bits are the page and the last four are the offset. The CPU doesn't calculate anything. It reads different wires.</p>
+
+<h3>The same thing at real size</h3>
+<p>Your laptop does exactly this with bigger numbers. A page is 4,096 bytes, which takes 12 bits, and three hex digits are 12 bits. So the last three hex digits are always the offset:</p>
+<figure><div class="bits">
+<div class="grp p"><div><span class="bit" style="width:auto;padding:0 10px">0x7f3a5c201</span></div>page number</div>
+<div class="grp"><div><span class="bit" style="width:auto;padding:0 10px">a2c</span></div>offset: byte 2,604</div></div>
+<figcaption>A made-up address, split the way your CPU would split a real one.</figcaption></figure>
+<p>One thing does change. Your CPU uses 48-bit addresses, so there are 2<sup>36</sup> possible pages. A flat table at 8 bytes per entry would need 512 GiB <i>per program</i>. So the real table is a tree with four levels, and branches that cover unused addresses are never created. Even the page table is only built where it's needed.</p>
+</section>
+
+<section>
+<h2>3. Asking for memory writes a note</h2>
+<p>Now the main idea. In the toy above, every page already had a frame. Real programs don't start that way.</p>
+<p>When a program asks for memory, the kernel adds one line to a list: <i>this program may use these addresses</i>. It doesn't pick any frames, and it leaves the page table empty.</p>
+<figure><div id="c1-m2"></div>
+<figcaption>This program was granted pages 0 to 2 but has only used page 0. Pages 1, 2 and 3 all look the same in the page table: empty. Only the kernel's list knows that 1 and 2 are allowed and 3 isn't.</figcaption></figure>
+<p>So two records exist, and they answer different questions:</p>
+<div class="scroll"><table>
+<tr><th>Record</th><th>Question it answers</th><th>Updated when</th><th>Total is called</th></tr>
+<tr><td>The kernel's list</td><td>May this program use this address?</td><td>The program asks</td><td>Virtual size (<code>VIRT</code> in top)</td></tr>
+<tr><td>The page table</td><td>Which frame is it in right now?</td><td>The program touches</td><td>Resident size (<code>RES</code>, or RSS)</td></tr>
+</table></div>
+<p style="margin-top:14px">Think of a hotel that takes a booking for 100 rooms. Taking the booking is one line in a book, however many rooms it covers. A room is only used up when a guest arrives at the desk. The comparison breaks in one place: a hotel picks from rooms it has, while Linux will take bookings for more rooms than exist.</p>
+</section>
+
+<section>
+<h2>4. The first touch: a page fault, step by step</h2>
+<p>The same program now writes the letter A to address 37. That's page 2, offset 5, and page 2 has no frame yet. Step through what happens.</p>
+<figure>
+<div id="c1-fault"></div>
+<figcaption>In step 7 the program repeats the very same instruction. It has no idea that steps 2 to 6 happened.</figcaption></figure>
+<p>The interruption in step 3 is a <b class="term">page fault</b>. The name sounds like an error, but here it's the normal way memory gets handed out.</p>
+<p><b>Why step 5 fills the frame with zeros.</b> That frame may have belonged to another program a moment ago, and could still hold its passwords. Wiping it first means no program ever sees another's leftovers.</p>
+<p><b>When it really is an error.</b> If the program had touched page 3, step 4 would go the other way. Page 3 isn't on the list, so the kernel stops the program. That's the "segmentation fault" you may have seen. The hardware event is the same, and the kernel's list decides which kind it is.</p>
+<p class="why"><b>Why this matters for Dinghy.</b> Look at step 5 again. The kernel is choosing what goes into the frame. Here it chose zeros. It could just as well choose bytes from a file, such as a sleeping VM's saved memory. That swap is lesson 2.</p>
+</section>
+
+<section>
+<h2>5. Watching it on your laptop</h2>
+<p>This is the same idea at real size. A program asks for 1 GiB, then works with 100 MiB of it, which is 25,600 pages. The bars show how much real memory it holds after each step.</p>
+<figure><div class="bars" id="c1-life"></div>
+<figcaption>Measured on box with <code>uv run python demos/pages.py life</code>, December 23, 2026. Three runs gave the same memory and fault counts. Linux 7.2, 4 KiB pages, laptop busy with other work. The memory promised stayed at 1,024 MiB throughout.</figcaption></figure>
+<ol class="work">
+<li><span class="goal">Asking costs nothing.</span> One line in the kernel's list, no frames.</li>
+<li><span class="goal">Reading costs a fault per page, but almost no memory.</span> The surprise. The kernel knows an unwritten page must read as zeros, so it points every one of them at a single shared frame of zeros.</li>
+<li><span class="goal">Writing costs real memory.</span> Now each page needs its own frame, so there's a second round of 25,600 faults and 100 MiB is really used.</li>
+<li><span class="goal">Writing again is just writing.</span> The page table has its answers. No faults.</li>
+<li><span class="goal">Giving it back empties the table.</span> The frames return to the kernel, but the addresses stay allowed. The next touch would fault again.</li>
+</ol>
+<figure><div class="two"><div><div id="c1-z1"></div></div><div><div id="c1-z2"></div></div></div>
+<figcaption>Steps 2 and 3 up close. Sharing one frame until somebody writes is called copy-on-write, and lesson 3 builds on it.</figcaption></figure>
+<p><b>The price of a first touch.</b> The first write to a page took about 1,700 to 1,800 ns. Writing it again took about 37 to 48 ns, and most of that is probably Python's own loop. So a first touch is slow next to a normal write, but you pay it once per page.</p>
+<p style="margin-bottom:0"><b>A detail you may meet elsewhere.</b> Linux can also hand out 2 MiB at a time, called huge pages. On your laptop, programs have to ask for that, so here it's one fault per 4 KiB page.</p>
+</section>
+
+<section>
+<h2>6. When real memory runs out</h2>
+<p>So far there was always a free frame. MIT's 6.004 lecture follows the other case, where every frame is taken and a program touches a new page. The kernel has to empty a frame first:</p>
+<ol class="work">
+<li><span class="goal">Choose a page to remove.</span> Ideally the one that won't be needed for longest. Nobody can know that, so the kernel guesses from which pages were used recently. The CPU helps by marking each page table entry when its page is used.</li>
+<li><span class="goal">Save it if it changed.</span> The CPU also marks entries that were written to, called <b class="term">dirty</b>. A clean page already has a copy on disk and can just be dropped. A dirty one has to be written out first.</li>
+<li><span class="goal">Empty its entry, reuse the frame.</span> If the removed page is touched again, that's another fault, and its data is read back.</li>
+</ol>
+<p>Writing a program's own memory out to disk like this is called <b class="term">swapping</b>. It lets promises exceed real memory without failing, but a page that comes back from disk costs far more than one that never left.</p>
+<p>What saves this from being hopeless is habit. Over any short stretch, a program keeps returning to a fairly small group of pages, its <b class="term">working set</b>. After a burst of faults at the start, the set changes slowly and faults become rare. If the working sets of everything running don't fit in memory, the machine spends its time moving pages back and forth. That state is called <b class="term">thrashing</b>.</p>
+<p class="why"><b>Why this matters for Dinghy.</b> Swapping takes memory from a VM page by page, when the kernel is already short. Dinghy takes all of it at once, at a moment it chose. The working set also returns in lesson 2: a woken VM only has to fetch the pages it's about to use.</p>
+</section>
+
+<section>
+<h2>7. Worked example: the 8 GB virtual machine</h2>
+<p>To the host, a VM is an ordinary program, and what the VM believes is its memory is one big range that program asked for. (Lesson 4 shows this properly.) So everything above applies to it.</p>
+<p class="problem"><b>The problem.</b> A VM is given 8 GB. Its programs have only ever touched 600 MB. How much of the host's memory is it using, and what makes that grow?</p>
+<ol class="work">
+<li><span class="goal">Find the promise.</span> 8 GB. This is a line in the host kernel's list. It uses no frames.</li>
+<li><span class="goal">Find what was touched.</span> 600 MB by the programs. Each touched page needed a host frame, so that's about 600 MB.</li>
+<li><span class="goal">Add what else touches memory.</span> The VM runs its own Linux kernel, which uses memory for itself. The program running the VM needs a little too. So the answer is <b>600 MB plus some overhead, and far below 8 GB</b>. Lesson 4 measures the overhead.</li>
+<li><span class="goal">Ask what adds new pages.</span> Only a first touch does. Programs in the VM using fresh memory is one cause. The less obvious one is reading files: the VM's Linux keeps copies of them in spare memory, so a VM that only reads its disk still grows.</li>
+<li><span class="goal">Ask what removes them.</span> Not much, by default. When a program inside the VM frees memory, the VM's Linux takes it back, but nobody tells the host.</li>
+</ol>
+<p>Step 5 means the host's cost follows <b>the most the VM has ever touched</b>, not what it uses now.</p>
+
+<h3>Back to the ten VMs</h3>
+<figure><div class="bars" id="c1-ten"></div>
+<figcaption>Arithmetic, not a measurement. It assumes ten identical VMs whose programs each touched 600 MB, and leaves out the overhead from step 3. Your laptop's 30 GiB is about 32 GB.</figcaption></figure>
+<p>All ten fit easily, as long as they don't all collect on the promise. Promising more than you have is called <b class="term">overcommit</b>. If every VM did touch its full 8 GB, Linux would first push pages out to disk, which is slow, and then start killing programs.</p>
+
+<h3>The same steps, different numbers</h3>
+<p>A VM is given 4 GB. Its programs touch 1 GB for a build, then the build ends and frees 700 MB.</p>
+<ol class="work">
+<li>The promise is 4 GB, which costs nothing.</li>
+<li>Touched at the peak: 1 GB, plus overhead.</li>
+<li>Freed inside the VM: 700 MB. The host isn't told, so it still holds <b>about 1 GB</b>, though only 300 MB is in use.</li>
+</ol>
+<p style="margin-bottom:0">That VM now sits idle and holds 1 GB for nothing. Getting that memory back is the reason to build Dinghy.</p>
+</section>
+
+<section style="margin-bottom:8px">
+<div class="keep"><h2>What to keep</h2>
+<ul>
+<li>Programs use virtual addresses. The page table turns a page into a frame, and the offset stays the same.</li>
+<li>Asking adds a line to a list. Touching uses memory.</li>
+<li>A page fault is where the promise becomes real, and where the kernel chooses what goes in the page.</li>
+<li>A VM costs the host what it has touched, not what it was given.</li>
+</ul></div>
+<div class="scroll"><table>
+<tr><th>Easy to believe</th><th>What's true</th></tr>
+<tr><td>A page fault means something broke.</td><td>Usually it's routine. The demo above had over 51,000 of them and worked perfectly.</td></tr>
+<tr><td><code>VIRT</code> in top shows memory use.</td><td>It shows promises. Look at <code>RES</code>.</td></tr>
+<tr><td>A VM that frees memory gives it to the host.</td><td>Not by itself.</td></tr>
+</table></div>
+<h3>Go deeper</h3>
+<div class="scroll"><table class="deeper">
+<tr><td>Watch</td><td><a href="https://www.youtube.com/watch?v=8yO2FBBfaB0">MIT 6.004, Basics of Virtual Memory</a> (12 min), then <a href="https://www.youtube.com/watch?v=RrZ8-1w7iok">Page Faults</a> (7 min). The second traces two faults with a full memory. MIT says "resident bit" where this page says "has a frame".</td></tr>
+<tr><td>Read</td><td><a href="https://pages.cs.wisc.edu/~remzi/OSTEP/vm-paging.pdf">OSTEP chapter 18</a>, the source of the toy machine. Sections 18.1 to 18.3 match part 2 here.</td></tr>
+<tr><td>Skim</td><td><a href="https://pdos.csail.mit.edu/6.1810/2024/lec/l-pgfaults.txt">MIT 6.1810 page fault notes</a>. A one-page list of what kernels do with page faults. Lessons 1 to 3 are all on it.</td></tr>
+</table></div>
+<p class="note" style="margin:16px 0 0">Sources, read December 23, 2026: the links above, <a href="https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys.pdf">OSTEP 21</a> (fault steps, TLB), <a href="https://docs.kernel.org/admin-guide/mm/concepts.html">Linux memory concepts</a> (shared zero page) and the <a href="https://man7.org/linux/man-pages/man2/mmap.2.html">mmap manual</a>. The 48-bit address size, page size and huge page setting were read from box.</p>
+</section>
+<script>{
+fit('c1-parts',w=>w<520?400:236,'The program sends a virtual address to the CPU. The CPU looks it up in the page table and reaches a frame in real memory. If the entry is empty, the CPU calls the kernel, which picks a frame and fills in the entry.',(s,w)=>{
+ const box=(x,y,bw,t,u,hot)=>{rect(s,x,y,bw,56,{fill:F,stroke:hot?H:E,w:hot?2:1});
+  el(s,'text',{x:x+bw/2,y:y+24,'text-anchor':'middle',class:'h'},t);el(s,'text',{x:x+bw/2,y:y+42,'text-anchor':'middle',class:'s'},u)};
+ const lab=(x,y,t,a='middle')=>el(s,'text',{x,y,'text-anchor':a,class:'s'},t);
+ if(w>=520){const b=140,g=(w-3*b)/2,x2=b+g,x3=2*(b+g);
+  box(0,20,b,'Program','uses addresses');box(x2,20,b,'CPU','translates each one');box(x3,20,b,'Real memory','divided into frames');
+  arrow(s,`M${b} 48H${x2-3}`,x2-2,48,'r',L);lab(b+g/2,40,'virtual address');
+  arrow(s,`M${x2+b} 48H${x3-3}`,x3-2,48,'r',L);lab(x2+b+g/2,40,'frame + offset');
+  box(x2,164,b,'Page table','page → frame',1);box(x3,164,b,'Kernel','hands out frames');
+  arrow(s,`M${x2+50} 76V161`,x2+50,162,'d',L);lab(x2+44,124,'which frame?','end');
+  arrow(s,`M${x2+90} 164V79`,x2+90,78,'u',L);
+  arrow(s,`M${x2+b-8} 76C${x2+b+30} 120 ${x3} 120 ${x3+30} 160`,x3+31,162,'d',H,{dash:'5 4'});lab(x3+24,122,'no entry: page fault','start');
+  arrow(s,`M${x3} 192H${x2+b+3}`,x2+b+2,192,'l',H,{dash:'5 4'});lab(x2+b+g/2,210,'fills in entry');
+ }else{const b=132,x2=w-b;
+  box(0,10,b,'Program','uses addresses');box(0,122,b,'CPU','translates each one');box(0,334,b,'Real memory','the frames');
+  box(x2,122,b,'Page table','page → frame',1);box(x2,334,b,'Kernel','hands out frames');
+  arrow(s,'M40 66V119',40,120,'d',L);lab(50,98,'virtual address','start');
+  arrow(s,`M${b} 140H${x2-3}`,x2-2,140,'r',L);arrow(s,`M${x2} 162H${b+3}`,b+2,162,'l',L);lab(w/2,112,'which frame?');
+  arrow(s,'M40 178V331',40,332,'d',L);lab(50,316,'frame + offset','start');
+  arrow(s,`M100 178C104 262 ${x2-20} 272 ${x2+20} 330`,x2+21,332,'d',H,{dash:'5 4'});lab(w/2-6,212,'no entry:');lab(w/2-6,228,'page fault');
+  arrow(s,`M${x2+90} 334V181`,x2+90,180,'u',H,{dash:'5 4'});lab(x2+84,222,'fills in','end');lab(x2+84,238,'entry','end')}
+});
+/* st: allowed[], table[], frames[] (text or null), and what to highlight: page, entry, frame, look (page to table), link (table to frame) */
+const machine=st=>({cols:[
+ {t:'Pages',u:'what the program sees',us:'program’s view',items:[0,1,2,3].map(i=>({t:'page '+i,u:st.allowed?(st.allowed[i]?'allowed':'not allowed'):`bytes ${i*16}–${i*16+15}`,us:st.allowed?(st.allowed[i]?'allowed':'not allowed'):`${i*16}–${i*16+15}`,hot:st.page===i,off:st.allowed&&!st.allowed[i]}))},
+ {t:'Page table',u:'kept by the kernel',us:'kernel’s',items:st.table.map((f,i)=>({t:f==null?'empty':'frame '+f,hot:st.entry===i,off:f==null}))},
+ {t:'Frames',u:'real memory',items:st.frames.map((f,i)=>({t:`frame ${i}: ${f?(/^page/.test(f)?'holds '+f:f):'free'}`,s:`${i}: ${f||'free'}`,hot:st.frame===i,off:!f}))}],
+ links:[...[0,1,2,3].map(i=>[0,i,1,i,st.look&&st.page===i]),...st.table.flatMap((f,i)=>f==null?[]:[[1,i,2,f,st.link===i]])]});
+const T=[3,7,5,2],FR=['kernel',null,'page 3','page 0',null,'page 2',null,'page 1'];let A=21;
+const m1=columns('c1-m1',338,()=>{const p=A>>4;return{...machine({table:T,frames:FR,page:p,entry:p,look:1,link:p,frame:T[p]}),alt:`Address ${A} is in page ${p}, which is held in frame ${T[p]}.`}});
+const addr=()=>{A=+$('c1-addr').value;const p=A>>4,o=A&15,b=A.toString(2).padStart(6,'0');$('c1-aval').textContent=A;
+ const g=(c,x,t)=>`<div class="grp ${c}"><div>${[...x].map(q=>`<span class="bit">${q}</span>`).join('')}</div>${t}</div>`;
+ $('c1-bits').innerHTML=g('p',b.slice(0,2),'page '+p)+g('',b.slice(2),'offset '+o);
+ $('c1-calc').textContent=`page ${p} → frame ${T[p]} → ${T[p]} × 16 + ${o} = ${T[p]*16+o}`;m1()};
+$('c1-addr').oninput=addr;addr();
+const allowed=[1,1,1,0],before={allowed,table:[3,null,null,null],frames:['kernel',null,null,'page 0',null,null,null,null]};
+const got=x=>['kernel',null,null,'page 0',null,x,null,null],after={allowed,table:[3,null,5,null]};
+columns('c1-m2',338,()=>({...machine(before),alt:'Pages 0 to 2 are allowed, page 3 is not. Only page 0 has a frame.'}));
+stepper('c1-fault',[['Program','writes A to address 37, in page 2',machine({...before,page:2})],
+['CPU','looks up page 2 and finds the entry empty',machine({...before,page:2,look:1,entry:2})],
+['CPU','pauses the program and calls the kernel',machine({...before,page:2,entry:2})],
+['Kernel','checks its list: page 2 is allowed, so carry on',machine({...before,page:2})],
+['Kernel','takes a free frame, 5, and fills it with zeros',machine({...before,frames:got('zeros'),page:2,frame:5})],
+['Kernel','writes “frame 5” into the page table',machine({...after,frames:got('page 2'),entry:2,link:2,frame:5})],
+['Program','runs the same write again, and it lands in frame 5',machine({...after,frames:got('page 2: A'),page:2,look:1,entry:2,link:2,frame:5})]],(f,get)=>columns(f,338,get));
+bars('c1-life',100.2,[['1. Ask for 1 GiB',0,'0.0 MiB'],['2. Read 100 MiB of it (25,603 faults)',.2,'0.2 MiB'],['3. Write to the same 100 MiB (25,600 faults)',100.2,'100.2 MiB',1],['4. Write to it again (0 faults)',100.2,'100.2 MiB',1],['5. Give it back (0 faults)',.2,'0.2 MiB']]);
+bars('c1-ten',80,[['Promised to the ten VMs',80,'80 GB'],['Real memory in your laptop',32.2,'32 GB'],['Touched by programs in the ten VMs',6,'6 GB',1]]);
+const zero=(id,wrote)=>columns(id,190,()=>({alt:wrote?'After a write to page B, B has its own frame. A and C still share the zero frame.':'After reading, pages A, B and C all point to one shared frame of zeros.',
+ cols:[{t:wrote?'After writing to B':'After reading A, B, C',u:'',items:['A','B','C'].map((t,i)=>({t:'page '+t,hot:wrote&&i===1}))},
+ {t:'',u:'',items:wrote?[{t:'shared zeros'},{t:'B’s own frame',hot:1}]:[{t:'shared zeros'}]}],
+ links:[0,1,2].map(i=>[0,i,1,wrote&&i===1?1:0,wrote&&i===1])}));
+zero('c1-z1',false);zero('c1-z2',true);
+}</script>

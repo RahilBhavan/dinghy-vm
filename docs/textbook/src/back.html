@@ -1,0 +1,90 @@
+<section class="part" id="labs"><h1>The labs</h1>
+<p>One small program per chapter, for you to write. Write what you expect in a comment before you run it, and what happened, in your own words, after.</p>
+<div class="scroll"><table>
+<tr><th>Lab</th><th>Goal</th><th>You'll need</th></tr>
+<tr><td>1. Touch</td><td>Ask for 1 GiB, touch every tenth page, and explain the memory used.</td><td><code>mmap.mmap(-1, …)</code>, <code>/proc/self/statm</code></td></tr>
+<tr><td>2. Read or map</td><td>Time both ways of loading a file while using 1%, 10% and 100% of its pages. Find where they cross.</td><td><code>mmap</code> on a file, <code>os.posix_fadvise</code> to empty its cache, <code>time.perf_counter</code></td></tr>
+<tr><td>3. Share</td><td>Map one file in two processes, write from one, and show that the other and the file didn't change.</td><td><code>mmap.MAP_PRIVATE</code>, <code>os.fork</code> or <code>multiprocessing</code></td></tr>
+<tr><td>4. Find the VM</td><td>Boot the tiny VM, find its process from the host, explain its memory, then have it touch 50 MB.</td><td><code>boot()</code> from <code>demos/vm.py</code>, <code>/proc/PID/status</code></td></tr>
+<tr><td>5. Sleep and wake</td><td>Save a VM that's counting, end it, wake it and show that the count goes on. Then read <code>sleep</code> and <code>wake</code> in <code>dinghy/vm.py</code> and explain each step.</td><td>Firecracker's snapshot calls, as used in <code>demos/vm.py</code></td></tr>
+<tr><td>6. Every wake</td><td>Sleep and wake one VM many times. Plot every wake, cached and uncached, and explain the slowest.</td><td>Lab 5, and any plotting tool</td></tr>
+</table></div></section>
+
+<section class="part" id="glossary"><h1>Glossary</h1>
+<div class="scroll"><table>
+<tr><td><b>Balloon</b></td><td>A helper inside a VM that collects unused memory so the host can take it. Chapter 4.</td></tr>
+<tr><td><b>Copy-on-write</b></td><td>Sharing data until someone changes it, then copying only the changed part. Chapter 3.</td></tr>
+<tr><td><b>Dirty</b></td><td>Changed since it was last saved. Chapter 1.</td></tr>
+<tr><td><b>Firecracker</b></td><td>The program that runs one VM using KVM. Chapter 4.</td></tr>
+<tr><td><b>Frame</b></td><td>A page-sized slot in real memory. Chapter 1.</td></tr>
+<tr><td><b>Guest and host</b></td><td>The computer inside the VM, and the real one it runs on. Chapter 4.</td></tr>
+<tr><td><b>Kernel</b></td><td>The core of Linux. It hands out memory and controls the hardware. Chapter 1.</td></tr>
+<tr><td><b>KVM</b></td><td>The part of Linux that lets a CPU run a guest directly. Chapter 4.</td></tr>
+<tr><td><b>Major and minor fault</b></td><td>A page fault that waits for the disk, and one that doesn't. Chapter 2.</td></tr>
+<tr><td><b>Memory map (mmap)</b></td><td>A rule that a range of addresses stands for a file, or for fresh memory. Chapter 2.</td></tr>
+<tr><td><b>Offset</b></td><td>How far into a page a byte is. Chapter 1.</td></tr>
+<tr><td><b>Overcommit</b></td><td>Promising more memory than exists. Chapter 1.</td></tr>
+<tr><td><b>Page</b></td><td>A 4 KiB block of a program's addresses. Chapter 1.</td></tr>
+<tr><td><b>Page cache</b></td><td>Spare memory where Linux keeps file data it has read. Chapter 2.</td></tr>
+<tr><td><b>Page fault</b></td><td>The CPU stopping a program to ask the kernel about a page. Usually routine. Chapter 1.</td></tr>
+<tr><td><b>Page table</b></td><td>The map from a program's pages to frames. Chapter 1.</td></tr>
+<tr><td><b>PSS and RSS</b></td><td>Memory with shared pages split fairly, and memory with shared pages counted in full. Chapter 3.</td></tr>
+<tr><td><b>Reflink</b></td><td>A file copy that shares its blocks with the original. Chapter 3.</td></tr>
+<tr><td><b>Snapshot</b></td><td>A saved VM: memory, CPU and device state, and a matching disk. Chapter 5.</td></tr>
+<tr><td><b>Swapping</b></td><td>Moving a program's memory to disk to free frames. Chapter 1.</td></tr>
+<tr><td><b>TLB</b></td><td>The CPU's quick store of recent page table answers. Chapter 1.</td></tr>
+<tr><td><b>VM exit</b></td><td>The CPU leaving the guest because the host is needed. Chapter 4.</td></tr>
+<tr><td><b>VMGenID</b></td><td>An ID that changes on every wake, so the guest's Linux knows to refresh its randomness. Chapter 5.</td></tr>
+<tr><td><b>Working set</b></td><td>The pages a program is using at the moment. Chapters 1 and 2.</td></tr>
+</table></div></section>
+
+<section class="part" id="measurements"><h1>Measurements</h1>
+<p>All from box, a laptop with a Ryzen 9 8940HX, 32 threads, about 30 GiB of memory, Linux 7.2 and Btrfs with compression. Taken on December 23, 2026 while other work was running. Three runs each, except the 80 wakes. Run a command again to get your own.</p>
+<div class="scroll"><table>
+<tr><th>Command</th><th>Chapter</th><th>What it shows</th></tr>
+<tr><td><code>demos/pages.py life</code></td><td>1</td><td>Asking, reading, writing and giving back memory</td></tr>
+<tr><td><code>demos/pages.py restore</code></td><td>2</td><td>Reading a whole file against mapping it and touching a little</td></tr>
+<tr><td><code>demos/pages.py share</code></td><td>3</td><td>Ten processes sharing one file, by RSS and by PSS</td></tr>
+<tr><td><code>demos/pages.py reflink</code></td><td>3</td><td>Copying a file by sharing blocks, or in full</td></tr>
+<tr><td><code>demos/vm.py memory</code></td><td>4</td><td>What a VM costs the host as it boots, touches and frees</td></tr>
+<tr><td><code>demos/vm.py sleep</code></td><td>5</td><td>Counter, clock and random numbers across a sleep, with two copies</td></tr>
+<tr><td><code>demos/vm.py wake</code></td><td>6</td><td>80 wakes, cached and uncached</td></tr>
+</table></div>
+<p style="margin-top:16px"><b>Limits.</b> One laptop, one very small guest, and no real work inside it. An Ubuntu VM running a real project will touch far more memory, so expect slower wakes. None of this shows that Dinghy is worth using. That's for step 3 of the design to measure.</p></section>
+
+<section class="part" id="sources"><h1>Sources</h1>
+<p>Opened on December 23, 2026 unless it says otherwise. "Part" means only the relevant sections were read. Talks were read as transcripts and not watched, so their slides weren't seen.</p>
+<h3>Courses and lectures</h3>
+<ul>
+<li>MIT 6.004, Computation Structures (OpenCourseWare, 2017): <a href="https://www.youtube.com/watch?v=8yO2FBBfaB0">Basics of Virtual Memory</a> and <a href="https://www.youtube.com/watch?v=RrZ8-1w7iok">Page Faults</a>. The <a href="https://ocw.mit.edu/courses/6-004-computation-structures-spring-2017/pages/c16/c16s1/">lecture 16 page</a> has slides and exercises.</li>
+<li>MIT 6.1810, Operating System Engineering: <a href="https://pdos.csail.mit.edu/6.1810/2024/lec/l-pgfaults.txt">page faults</a> (2024) and <a href="https://pdos.csail.mit.edu/6.1810/2023/lec/l-vmm.txt">virtual machines</a>, part.</li>
+<li>Chris Kanich, <a href="https://www.youtube.com/watch?v=8hVLcyBkSXY">understanding mmap</a>, part. Neil Rhodes, <a href="https://www.youtube.com/watch?v=ViUwLytKzTY">Copy-On-Write Fork</a>.</li>
+</ul>
+<h3>Textbooks</h3>
+<ul>
+<li>Arpaci-Dusseau, <i>Operating Systems: Three Easy Pieces</i>: chapters <a href="https://pages.cs.wisc.edu/~remzi/OSTEP/vm-paging.pdf">18</a>, <a href="https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys.pdf">21</a>, <a href="https://pages.cs.wisc.edu/~remzi/OSTEP/vm-complete.pdf">23</a> and <a href="https://pages.cs.wisc.edu/~remzi/OSTEP/vmm-intro.pdf">appendix B</a>, part of each.</li>
+<li>Cox, Kaashoek and Morris, <a href="https://pdos.csail.mit.edu/6.1810/2024/xv6/book-riscv-rev4.pdf">the xv6 book</a>, part.</li>
+</ul>
+<h3>Research papers</h3>
+<ul>
+<li>Agache and others, <a href="https://www.usenix.org/conference/nsdi20/presentation/agache">Firecracker</a>, NSDI 2020, part, and <a href="https://www.youtube.com/watch?v=cwruf1ERAKM">its talk</a>, part.</li>
+<li>Ustiugov and others, <a href="https://arxiv.org/abs/2101.09355">Benchmarking, Analysis, and Optimization of Serverless Function Snapshots (REAP)</a>, ASPLOS 2021, part, and <a href="https://www.youtube.com/watch?v=zfLd_MTGOA8">its talk</a>, part.</li>
+<li>Brooker and others, <a href="https://arxiv.org/abs/2102.12892">Restoring Uniqueness in MicroVM Snapshots</a>, 2021, part. A preprint.</li>
+<li>Shahrad and others, <a href="https://arxiv.org/abs/2003.03423">Serverless in the Wild</a>, USENIX ATC 2020, part.</li>
+<li>Dean and Barroso, <a href="https://research.google/pubs/the-tail-at-scale/">The Tail at Scale</a>, 2013, part.</li>
+<li><a href="https://arxiv.org/abs/2602.09345">AgentCgroup</a>, 2026, part. A preprint about coding agents.</li>
+</ul>
+<p class="note">The papers were read from saved copies, so these links weren't opened.</p>
+<h3>Engineering blogs and guides</h3>
+<ul>
+<li>CodeSandbox, <a href="https://dev.to/codesandboxio/how-we-clone-a-running-vm-in-2-seconds-39m3">How we clone a running VM in 2 seconds</a>. The <a href="https://codesandbox.io/blog/cloning-microvms-using-userfaultfd">follow-up</a> was seen only as a search excerpt.</li>
+<li>Marc Brooker, <a href="https://brooker.co.za/blog/2022/11/29/snapstart/">Lambda SnapStart, and snapshots as a tool for system builders</a>.</li>
+<li>Gustavo Duarte, <a href="https://manybutfinite.com/post/page-cache-the-affair-between-memory-and-files/">Page Cache, the Affair Between Memory and Files</a>, part.</li>
+<li>Josh Triplett, <a href="https://lwn.net/Articles/658511/">Using the KVM API</a>, LWN, part.</li>
+<li>Fly.io: <a href="https://fly.io/docs/reference/suspend-resume/">suspend and resume</a> and <a href="https://fly.io/docs/launch/autostop-autostart/">autostop</a>, part of each.</li>
+</ul>
+<h3>Reference documentation</h3>
+<ul>
+<li>Firecracker: <a href="https://github.com/firecracker-microvm/firecracker/blob/main/docs/snapshotting/snapshot-support.md">snapshots</a>, <a href="https://github.com/firecracker-microvm/firecracker/blob/main/docs/snapshotting/random-for-clones.md">randomness in clones</a>, <a href="https://github.com/firecracker-microvm/firecracker/blob/main/docs/ballooning.md">ballooning</a> and <a href="https://github.com/firecracker-microvm/firecracker/blob/main/docs/design.md">design</a>, part of each.</li>
+<li>Linux: <a href="https://docs.kernel.org/admin-guide/mm/concepts.html">memory concepts</a>, and the manuals for <a href="https://man7.org/linux/man-pages/man2/mmap.2.html">mmap</a>, <a href="https://man7.org/linux/man-pages/man2/madvise.2.html">madvise</a> and <a href="https://man7.org/linux/man-pages/man2/getrusage.2.html">getrusage</a>, part of each. Btrfs: <a href="https://btrfs.readthedocs.io/en/latest/Reflink.html">reflinks</a>, part.</li>
+</ul></section>

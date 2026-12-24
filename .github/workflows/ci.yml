@@ -1,0 +1,45 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run pytest
+  vm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Let the runner user open /dev/kvm
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
+            sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - run: sudo apt-get update && sudo apt-get install -y gcc libc6-dev cpio util-linux-extra
+      - uses: actions/cache@v4
+        with:
+          path: |
+            vendor
+            images
+          key: vm-files-${{ hashFiles('setup/pins.json') }}
+      - run: uv sync --locked
+      - run: uv run python setup/fetch.py
+      - run: uv run python setup/check.py
+      - run: uv run pytest tests/test_vm.py tests/test_dinghy_vm.py tests/test_dinghy_serve.py tests/test_dinghy_report.py
+        env:
+          DINGHY_REQUIRE_VM: "1"

@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 5: What a snapshot holds, and what it can't</title>
+<style>
+/* Host theme first, light fallbacks second, so the file also opens on its own. */
+:root{--fg:var(--foreground,#1b2024);--soft:var(--muted-foreground,#59636b);--line:var(--border,#c9d0d4);--edge:color-mix(in srgb,var(--fg) 42%,transparent);
+--fill:var(--secondary,#eef1f2);--hot:var(--chart-1,var(--primary,#0b6e69));--hotfill:color-mix(in srgb,var(--hot) 20%,transparent);--hotbar:var(--hot);--on:var(--background,#fff);--bad:var(--destructive,#b3261e);
+--sans:var(--font-sans,system-ui,sans-serif);--mono:var(--font-mono,ui-monospace,monospace);--r:var(--radius,8px)}
+*{box-sizing:border-box}
+body{margin:0;color:var(--fg);font:16px/1.6 var(--sans)}
+section{margin:0 0 60px}
+h2{font-size:26px;line-height:1.2;margin:0 0 14px;font-weight:700;letter-spacing:-.01em;text-wrap:balance;display:flex;gap:.5em}
+h2 .no{color:var(--hot);font-variant-numeric:tabular-nums}
+h3{font-size:18px;margin:32px 0 8px;font-weight:650}
+p{margin:0 0 14px;max-width:66ch;text-wrap:pretty}
+b.term{color:var(--hot);font-weight:650}
+code,.m{font-family:var(--mono);font-size:.9em}
+figure{margin:26px 0 30px}
+figcaption{font-size:14px;line-height:1.5;color:var(--soft);margin-top:10px;max-width:70ch}
+svg{display:block;width:100%;overflow:visible}
+svg text{font-family:var(--sans);font-size:13px;fill:var(--fg)}
+svg .s{font-size:12px;fill:var(--soft)} svg .h{font-weight:650}
+table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.45}
+th,td{text-align:left;vertical-align:top;padding:8px 12px 8px 0;border-bottom:1px solid var(--line)}
+th{font-weight:650;border-bottom:2px solid var(--fg)} td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+ol.work{list-style:none;counter-reset:w;padding:0;margin:18px 0 20px;max-width:66ch} ol.work li{counter-increment:w;position:relative;padding-left:42px;margin:0 0 14px}
+ol.work li::before{content:counter(w);position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:650 14px/1 var(--sans);border:1.5px solid var(--fg)}
+.goal{font-weight:650}
+.problem{font-size:19px;line-height:1.5;margin-bottom:20px}
+.why{background:var(--fill);border-radius:var(--r);padding:16px 18px;max-width:none;margin:20px 0 0}
+.keep{background:var(--fill);border-radius:var(--r);padding:24px 24px 14px;margin:0 0 32px}.keep ul{list-style:none;padding:0;margin:0;max-width:62ch}.keep li{font-size:18px;line-height:1.45;padding:12px 0;border-top:1px solid var(--edge)}.keep li:first-child{border-top:0;padding-top:0}
+.lead{font-size:20px;line-height:1.5}
+.steps{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:2px}
+.steps button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:24px 104px 1fr;gap:4px;width:100%;cursor:pointer;
+padding:7px 10px;border-radius:var(--r);font-size:15px;line-height:1.4}
+.steps button:hover{background:var(--fill)}
+.steps button[aria-current=step]{background:var(--hotfill);box-shadow:inset 0 0 0 1.5px var(--hot)}
+.steps .who{font-weight:650}
+.ctl{display:flex;gap:8px;align-items:center;margin:0 0 14px;font-size:14px}
+.btn{font:600 14px var(--sans);color:var(--fg);background:var(--fill);border:1px solid var(--line);border-radius:var(--r);padding:8px 14px;cursor:pointer}
+.btn[data-go="1"]:not(:disabled){background:var(--fg);border-color:var(--fg);color:var(--on)}
+.btn:disabled{color:var(--soft);cursor:default}
+button:focus-visible,input:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+input[type=range]{width:100%;accent-color:var(--hot)}
+.bits{display:flex;gap:4px;align-items:flex-start;flex-wrap:wrap;margin:10px 0 4px}
+.grp{text-align:center;font-size:13px}.grp div{display:flex;gap:3px;margin-bottom:4px}
+.bit{font:600 16px var(--mono);width:28px;height:32px;display:grid;place-items:center;border:1px solid var(--edge);border-radius:4px}
+.grp.p .bit{border:2px solid var(--hot);background:var(--hotfill)}
+.bars{display:grid;gap:14px}
+.bar .l{display:flex;justify-content:space-between;gap:12px;font-size:15px}
+.bar .l b{white-space:nowrap}a{color:var(--hot)}
+.bar .t{height:22px;margin-top:4px;border-bottom:1px solid var(--line)}
+.bar .t i{display:block;height:100%;background:var(--soft)}
+.bar.on .t i{background:var(--hotbar)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+@media(max-width:560px){.two{grid-template-columns:1fr}.steps button{grid-template-columns:18px 86px 1fr;padding:7px 6px;font-size:14px}}
+.pick{display:grid;gap:4px;margin:0 0 14px}.pick label{font-weight:650;font-size:15px}
+.deeper td:first-child{white-space:nowrap;font-weight:650}
+.note{font-size:14px;color:var(--soft);max-width:72ch}
+pre{background:var(--fill);border-radius:var(--r);padding:14px 16px;overflow-x:auto;font:14px/1.55 var(--mono);margin:0 0 16px}
+.cut{display:flex;height:26px;border-radius:4px;overflow:hidden;gap:1px}.cut i{display:block;background:var(--soft);min-width:2px}.cut i.on{background:var(--hotbar)}
+.key{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:14px;margin-top:8px}
+.box{border:1px solid var(--edge);border-radius:6px;padding:9px 12px;text-align:center;font-size:14px}.box.hot{border:2px solid var(--hot);background:var(--hotfill)}
+.stack{display:grid;gap:6px}.row{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+@media(min-width:1200px){body{max-width:800px;margin:0 auto}}
+@media print{.ctl,input[type=range]{display:none}figure,table,tr,pre{break-inside:avoid}svg{height:auto}h2,h3{break-after:avoid}p,li{orphans:3;widows:3}}
+</style>
+</head>
+<body>
+<script>
+const NS='http://www.w3.org/2000/svg', $=id=>document.getElementById(id);
+const H='var(--hot)',L='var(--soft)',F='var(--fill)',E='var(--edge)';
+function el(p,n,a={},t){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;p.append(e);return e}
+/* Draw at the real width, and again whenever the width changes. */
+function fit(id,h,label,draw){const box=$(id);const go=()=>{const w=box.clientWidth;if(!w)return;box.textContent='';
+ const t=typeof h==='function'?h(w):h,s=el(box,'svg',{height:t,viewBox:`0 0 ${w} ${t}`,role:'img','aria-label':typeof label==='function'?label():label});draw(s,w)};
+ new ResizeObserver(go).observe(box);go();return go}
+function arrow(s,d,x,y,dir,c,o={}){el(s,'path',{d,fill:'none',stroke:c,'stroke-width':o.w||1.5,'stroke-dasharray':o.dash||'none'});
+ const a={r:[-8,-4,-8,4],l:[8,-4,8,4],d:[-4,-8,4,-8],u:[-4,8,4,8]}[dir];
+ el(s,'path',{d:`M${x+a[0]} ${y+a[1]}L${x} ${y}L${x+a[2]} ${y+a[3]}`,fill:'none',stroke:c,'stroke-width':o.w||1.5})}
+function rect(s,x,y,w,h,o={}){return el(s,'rect',{x,y,width:w,height:h,rx:4,fill:o.stroke===H&&!(o.dash&&o.dash!=='none')?'var(--hotfill)':o.fill||'none',stroke:o.stroke||E,'stroke-width':o.w||1,'stroke-dasharray':o.dash||'none'})}
+/* Columns of boxes joined by arrows. get() returns {alt, cols:[{t,u,items:[{t,s,u,hot,off}]}], links:[[col,row,col,row,hot]]}.
+   s is a short label for phones, u a second line, off a dashed empty box. */
+function columns(id,h,get){return fit(id,h,()=>get().alt,(s,w)=>{const st=get(),n=w<520,k=st.cols.length,cw=n?(w-(k-1)*30)/k:Math.min(k===2?260:176,(w-(k-1)*(k===2?60:w<720?62:90))/k),g=(w-k*cw)/(k-1),top=44,at=[];
+ st.cols.forEach((c,i)=>{const x=i*(cw+g),gap=c.items.length>5?4:12,bh=(h-top-10-(c.items.length-1)*gap)/c.items.length;
+  el(s,'text',{x,y:14,class:'h'},c.t);el(s,'text',{x,y:31,class:'s'},n&&c.us!=null?c.us:c.u);
+  at[i]=c.items.map((b,j)=>{const y=top+4+j*(bh+gap);
+   rect(s,x,y,cw,bh,{fill:b.off?'none':F,stroke:b.hot?H:E,w:b.hot?2.5:1,dash:b.off?'4 4':'none'});
+   const two=b.u&&bh>38;el(s,'text',{x:x+9,y:y+bh/2+(two?-3:5),class:b.off&&!b.hot&&!b.u?'s':(b.hot||b.u?'h':'')},n&&b.s!=null?b.s:b.t);
+   if(two)el(s,'text',{x:x+9,y:y+bh/2+15,class:'s'},n&&b.us!=null?b.us:b.u);return{x,y:y+bh/2}})});
+ for(const pass of[0,1])(st.links||[]).forEach(([a,i,b,j,hot])=>{if(!!hot!==!!pass)return;const p=at[a][i],q=at[b][j],r=b>a,x1=r?p.x+cw:p.x,x2=r?q.x-2:q.x+cw+2,m=(x2-x1)*.5;
+  arrow(s,`M${x1} ${p.y}C${x1+m} ${p.y} ${x2-m} ${q.y} ${x2+(r?-1:1)} ${q.y}`,x2,q.y,r?'r':'l',hot?H:L,{w:hot?2.5:1.2})})})}
+/* A list of steps that is always fully visible. Choosing one redraws the figure under it. steps: [who, what, state] */
+function stepper(id,steps,make){const box=$(id);box.innerHTML='<ol class="steps">'+steps.map((x,i)=>`<li><button data-i="${i}"><span>${i+1}</span><span class="who">${x[0]}</span><span>${x[1]}</span></button></li>`).join('')
+ +`</ol><div class="ctl"><button class="btn" data-go="-1">Back</button><button class="btn" data-go="1">Next step</button><span></span></div><div id="${id}-fig"></div>`;
+ let k=0;const [back,next]=box.querySelectorAll('.btn'),count=box.querySelector('.ctl span');
+ const redraw=make(id+'-fig',()=>({...steps[k][2],alt:`Step ${k+1}: ${steps[k][0]} ${steps[k][1]}.`}));
+ const go=i=>{k=Math.max(0,Math.min(steps.length-1,i));box.querySelectorAll('.steps button').forEach((b,j)=>j===k?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'));
+  back.disabled=k===0;next.disabled=k===steps.length-1;count.textContent=`${k+1} of ${steps.length}`;redraw()};
+ box.onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.i!=null?+b.dataset.i:k+ +b.dataset.go)};box.go=go;box.size=steps.length;go(0);
+ addEventListener('beforeprint',()=>go(steps.length-1))} /* on paper, show how it ends */
+/* Labelled bars on one scale from zero. rows: [label, value, shown, highlighted] */
+function bars(id,max,rows){$(id).className='bars';$(id).innerHTML=rows.map(([t,v,r,on])=>`<div class="bar${on?' on':''}"><div class="l"><span>${t}</span><span><b>${r}</b></span></div><div class="t"><i style="width:${100*v/max}%;min-width:${v?2:0}px"></i></div></div>`).join('')}
+/* Every measurement as a dot on one axis. rows: [label, values, note] */
+function strip(id,max,every,unit,rows){fit(id,30+rows.length*92,rows.map(r=>r[0]+': '+r[2]).join('. '),(s,w)=>{const x=v=>8+(w-16)*v/max;
+ rows.forEach(([t,vs,note],i)=>{const y=i*92;el(s,'text',{x:0,y:y+14,class:'h'},t);el(s,'text',{x:w,y:y+14,'text-anchor':'end',class:'s'},note);
+  const used={},col=v=>Math.round(x(v)/8);vs.forEach(v=>used[col(v)]=(used[col(v)]||0)+1);const lift=Math.min(5,50/Math.max(...Object.values(used))),seen={};
+  [...vs].sort((a,b)=>a-b).forEach(v=>{const c=col(v),n=seen[c]=(seen[c]||0)+1;el(s,'circle',{cx:x(v),cy:y+78-(n-1)*lift,r:4,fill:i?L:'var(--hotbar)',stroke:i?'none':H,'stroke-width':1,'fill-opacity':.8})});
+  el(s,'path',{d:`M8 ${y+83}H${w-8}`,stroke:E})});
+ for(let v=0;v<=max;v+=every)el(s,'text',{x:x(v),y:rows.length*92+12,'text-anchor':v===0?'start':v===max?'end':'middle',class:'s'},v+(v===max?' '+unit:''))})}
+/* A length of time cut into parts, to scale. parts: [label, amount, shown, highlighted] */
+function cut(id,parts){$(id).innerHTML='<div class="cut">'+parts.map(p=>`<i class="${p[3]?'on':''}" style="flex:${p[1]} 0 0"></i>`).join('')+'</div><div class="key">'+parts.map(p=>`<span>${p[3]?'<b class="term">'+p[0]+'</b>':p[0]} <b>${p[2]}</b></span>`).join('')+'</div>'}
+</script>
+<section>
+<p class="lead">A program inside a VM was counting. At 10, I saved the VM and ended its process. Four seconds later a new process loaded the save, and the program carried on: 11, 12, 13. It never knew it had stopped.</p>
+<p>Then I asked it the time. It was <b>3.3 seconds slow</b>.</p>
+<p>That's this lesson in two results. A computer is only state, so if you save all of the state you can stop it and start it again. But some of what a program relies on <b>was never inside the computer</b>.</p>
+</section>
+
+<section>
+<h2><span class="no">1</span><span>The parts</span></h2>
+<div class="scroll"><table>
+<tr><th>Part</th><th>What it is</th></tr>
+<tr><td><b class="term">Snapshot</b></td><td>Everything needed to continue a VM from one exact moment.</td></tr>
+<tr><td><b class="term">Memory file</b></td><td>All of the guest's memory. That includes its Linux, its programs, their data and their open files.</td></tr>
+<tr><td><b class="term">State file</b></td><td>What was in the virtual CPUs and virtual devices, such as which instruction comes next. It's small.</td></tr>
+<tr><td><b class="term">Disk files</b></td><td>The VM's disks. Firecracker doesn't put these in the snapshot. Its guide says they're "managed by the users", which means us.</td></tr>
+</table></div>
+<p style="margin-top:16px">For the 512 MiB test VM, the memory file was exactly 512 MiB and the state file was under 0.1 MiB. Nearly all of a running computer is its memory.</p>
+</section>
+
+<section>
+<h2><span class="no">2</span><span>Sleep and wake, step by step</span></h2>
+<figure><div id="c5-cycle"></div>
+<figcaption>Between steps 4 and 5 the VM is only files, and uses no memory and no CPU.</figcaption></figure>
+<p><b>Why pause first?</b> Saving takes time. If the guest kept running, early pages would come from one moment and late pages from another, and the result would be a computer that never existed.</p>
+<p><b>Why is saving the slow half?</b> Waking is lazy, thanks to lesson 2. Saving can't be. Firecracker writes out <i>all</i> of the guest's memory, and touches every page to do it, including ones the guest never used. It then waits until the files are safely on disk.</p>
+<p><b>Why is step 7 so quick?</b> It's lessons 2 and 3 in one line. The memory file is mapped, so nothing is read yet. The map is private, so whatever the VM writes stays in its own memory and the snapshot is left clean.</p>
+</section>
+
+<section>
+<h2><span class="no">3</span><span>One sleep, measured</span></h2>
+<p>The test VM was promised 512 MiB and had touched 50 MiB before it slept.</p>
+<figure><div id="c5-mem"></div>
+<figcaption>Real memory held for this VM. Measured on box with <code>uv run python demos/vm.py sleep</code>, December 23, 2026. The middle of three runs. After waking it ranged from 17 to 24 MiB. A process that has ended holds nothing, so that row wasn't measured.</figcaption></figure>
+<ol class="work">
+<li><span class="goal">Asleep costs no memory at all.</span> This is the prize.</li>
+<li><span class="goal">Awake again costs less than before.</span> Only the pages needed to answer a few questions had come back. If the VM gets busy, the figure climbs again.</li>
+<li><span class="goal">Saving took between 0.3 and 5.8 seconds.</span> That's a huge range for the same VM on the same laptop. The slow ones came when several snapshots were written back to back on a busy disk. CodeSandbox reported about 1 second per GB on its servers.</li>
+</ol>
+<p style="margin-bottom:0">For large VMs, the save is the problem to solve. CodeSandbox did it by letting Linux write changed pages back to the file while the VM was still running, so little was left to do at the end. They went from 8 to 12 seconds down to 30 to 100 ms. A follow-up post said heavy load sometimes pushed the time to clone back up to 14 seconds, as all that writing wore on the disks.</p>
+</section>
+
+<section>
+<h2><span class="no">4</span><span>What the snapshot can't hold</span></h2>
+<p>Four things go wrong, all for one reason: the VM's memory describes a world that has since moved on.</p>
+
+<h3>The clock</h3>
+<p>The guest's idea of the time is in its memory, so it stopped when the VM did. It woke 3.3 to 3.7 seconds slow in my runs, which is how long it had been away. After a night asleep it would be hours slow. Certificates look not yet valid, log entries carry the wrong time, and timers fire late. The fix is to set the clock as part of waking.</p>
+
+<h3>Connections</h3>
+<p>A network connection has two ends, and the snapshot has only one of them. While the VM sleeps, the other end sends messages, hears nothing and gives up. Firecracker makes no promise that network connections survive. It closes open host-to-guest ones, though programs waiting for new connections keep working. So programs in the VM have to be able to reconnect.</p>
+
+<h3>Randomness</h3>
+<p>I woke <b>two copies</b> of the VM from one snapshot, and asked each for two random numbers.</p>
+<div class="scroll"><table>
+<tr><th>Where the number came from</th><th>Copy A</th><th>Copy B</th></tr>
+<tr><td>The guest's Linux</td><td class="m">f6d24b6d77978bc8</td><td class="m">341e01f03c6e620f</td></tr>
+<tr><td>The program's own generator</td><td class="m"><b>55850b1e5932f27b</b></td><td class="m"><b>55850b1e5932f27b</b></td></tr>
+</table></div>
+<p class="note" style="margin:10px 0 16px">From one of three runs of <code>demos/vm.py sleep</code>, December 23, 2026. All three showed the same pattern.</p>
+<p>The second row is the danger. A program's "random" numbers are worked out from a value in its memory. Same memory, same numbers. If those were secret keys, two machines would now share a secret.</p>
+<p>The first row was saved by a feature called VMGenID. Firecracker hands the guest a new ID on every wake, and Linux 5.18 or later sees the change and mixes in fresh randomness. That protects Linux's own generator. It can't reach into a program that made its own arrangements.</p>
+
+<h3>The disk</h3>
+<p>This one can destroy data, so it gets the worked example.</p>
+</section>
+
+<section>
+<h2><span class="no">5</span><span>Worked example: waking the same snapshot twice</span></h2>
+<p class="problem"><b>The problem.</b> You wake a VM and it writes some files. You stop it. Later you wake <i>the same snapshot</i> again, using the same disk. What can go wrong?</p>
+<figure><div id="c5-disk"></div>
+<figcaption>A disk of four blocks. The guest's Linux keeps a list in memory of which blocks are free, so it doesn't have to ask the disk each time.</figcaption></figure>
+<ol class="work">
+<li><span class="goal">Find what's in memory.</span> The guest's Linux remembers "blocks 2 and 3 are free". That's in the snapshot.</li>
+<li><span class="goal">Find what changed outside it.</span> In the first wake, a report went into block 2. The disk has moved on and the snapshot hasn't.</li>
+<li><span class="goal">Put the two together.</span> In the second wake, old memory meets a newer disk. The guest is certain that block 2 is free.</li>
+<li><span class="goal">Follow what it does next.</span> It writes something new there. <b>The report is destroyed, and nothing reports an error.</b> The disk's own records can be damaged the same way.</li>
+</ol>
+<p><b>The rule.</b> A memory file and a disk are a pair, taken at the same moment. Either use each snapshot once, or give every wake its own copy of the disk <i>as it was at the snapshot</i>. The reflinks from lesson 3 make that copy nearly free.</p>
+<h3>The same steps, different numbers</h3>
+<p>You want three forks from one snapshot, all running at once.</p>
+<ol class="work">
+<li>In memory: one view of the disk, shared by all three.</li>
+<li>Outside it: three VMs about to write, each sure that it's alone.</li>
+<li>So: while the VM is paused, make one reflink of the disk to go with the snapshot. Then make three more from that one, and give each fork its own.</li>
+<li>Disks are now safe. Randomness and network addresses still aren't, because all three forks think they're the same machine.</li>
+</ol>
+</section>
+
+<section>
+<h2><span class="no">6</span><span>Sleeping is safer than forking</span></h2>
+<p>These problems aren't all equal. If a VM sleeps, wakes once, and its old snapshot is thrown away, there's only ever one of it. Nothing gets duplicated.</p>
+<div class="scroll"><table>
+<tr><th>Problem</th><th>One VM that sleeps and wakes</th><th>Several forks of one snapshot</th></tr>
+<tr><td>Clock</td><td>Wrong until it's set</td><td>Wrong until it's set</td></tr>
+<tr><td>Connections</td><td>May be dropped</td><td>Broken, since two machines claim one connection</td></tr>
+<tr><td>Randomness</td><td>Fine, if each snapshot is used once</td><td>Repeated numbers in programs with their own generator</td></tr>
+<tr><td>Disk</td><td>Fine, if each snapshot is used once</td><td>Destroyed, unless each fork has its own</td></tr>
+<tr><td>Identity</td><td>Fine</td><td>Same name, same address, same IDs</td></tr>
+</table></div>
+<p style="margin:16px 0 0">That's why Dinghy's plan does sleep and wake in step 2, and leaves forks to step 5.</p>
+</section>
+
+<section style="margin-bottom:8px">
+<div class="keep"><h2>What to keep</h2>
+<ul>
+<li>A snapshot is memory plus a little CPU and device state. Disks are your job.</li>
+<li>Saving writes everything. Waking reads only what's touched.</li>
+<li>Clock, connections, randomness and disk break because the world moved on without the VM.</li>
+<li>Use each snapshot once, or give each copy its own disk and identity.</li>
+</ul></div>
+<div class="scroll"><table>
+<tr><th>Easy to believe</th><th>What's true</th></tr>
+<tr><td>A snapshot is a backup of the VM.</td><td>Not without a matching copy of the disk.</td></tr>
+<tr><td>Saving a VM that uses 50 MiB writes 50 MiB.</td><td>A full snapshot writes everything the VM was promised.</td></tr>
+<tr><td>If it wakes and answers, it's fine.</td><td>It may have the wrong time, dead connections or a stale view of its disk.</td></tr>
+</table></div>
+<h3>Go deeper</h3>
+<div class="scroll"><table class="deeper">
+<tr><td>Read</td><td><a href="https://brooker.co.za/blog/2022/11/29/snapstart/">Marc Brooker, Lambda SnapStart, and snapshots as a tool for system builders</a>. One of Firecracker's authors on what breaks when you clone a computer.</td></tr>
+<tr><td>Read</td><td><a href="https://github.com/firecracker-microvm/firecracker/blob/main/docs/snapshotting/snapshot-support.md">Firecracker's snapshot guide</a>. Dry, and the final word on what's promised. Start with "Snapshotting in Firecracker".</td></tr>
+<tr><td>Watch</td><td><a href="https://www.youtube.com/watch?v=zfLd_MTGOA8">The REAP talk at ASPLOS 2021</a> (18 min). From 7:46 it goes through the steps of a restore and where the time goes.</td></tr>
+</table></div>
+<p class="note" style="margin:16px 0 0">Sources, read December 23, 2026: the links above, <a href="https://arxiv.org/abs/2102.12892">Restoring Uniqueness in MicroVM Snapshots</a>, <a href="https://github.com/firecracker-microvm/firecracker/blob/main/docs/snapshotting/random-for-clones.md">Firecracker on entropy for clones</a> and <a href="https://dev.to/codesandboxio/how-we-clone-a-running-vm-in-2-seconds-39m3">CodeSandbox</a>. Its <a href="https://codesandbox.io/blog/cloning-microvms-using-userfaultfd">follow-up post</a> was seen only as a search excerpt. The 0.3 s saves come from <code>demos/vm.py sleep</code> and the 5.8 s one from <code>demos/vm.py wake</code>, both on December 23.</p>
+<h3>Talk it through</h3>
+<p>Once lab 5 runs, ask an AI assistant to question you on chapter 5, one question at a time. Give it this page to work from.</p>
+</section>
+<script>{
+const S=(o={})=>({cols:[
+ {t:'Old process',u:'Firecracker',items:[{t:o.p1||'ended',u:o.p1?'holds the memory':'',us:o.p1?'has memory':'',hot:o.h===1,off:!o.p1}]},
+ {t:'Files',u:'on disk',items:[{t:'state file',s:'state',hot:o.h===2,off:!o.f1},{t:'memory file',s:'memory',hot:o.h===3||o.h===6,off:!o.f2}]},
+ {t:'New process',u:'Firecracker',items:[{t:o.p2||'not started',s:o.p2s||o.p2||'none',u:o.p2?(o.mem||'no memory yet'):'',us:o.p2?(o.mems||'no memory'):'',hot:o.h===5,off:!o.p2}]}],
+ links:[...(o.h===2?[[0,0,1,0,1]]:[]),...(o.h===3?[[0,0,1,1,1]]:[]),...(o.l1?[[1,0,2,0,o.l1>1]]:[]),...(o.l2?[[1,1,2,0,o.l2>1]]:[])]});
+const f={f1:1,f2:1};
+stepper('c5-cycle',[['Dinghy','pauses the VM. The guest stops between two instructions',S({p1:'paused',h:1})],['Firecracker','writes the CPU and device state to the state file',S({p1:'paused',f1:1,h:2})],
+['Firecracker','writes all of the guest’s memory to the memory file',S({p1:'paused',...f,h:3})],['Dinghy','ends the process. Its memory goes back to the host',S({...f})],
+['Dinghy','starts a new, empty Firecracker when a request arrives',S({...f,p2:'started',h:5})],['Firecracker','loads the state file',S({...f,p2:'loading',h:5,l1:2})],
+['Firecracker','maps the memory file, privately. Nothing is read yet',S({...f,p2:'loading',h:6,l1:1,l2:2,mem:'mapped, not read',mems:'mapped'})],
+['Guest','runs its next instruction, and fetches pages as it touches them',S({...f,p2:'running',h:5,l1:1,l2:2,mem:'filling as needed',mems:'filling'})]],(x,get)=>columns(x,200,get));
+bars('c5-mem',98.5,[['Before sleeping',98.5,'98 MiB'],['Asleep',0,'0 MiB',1],['Awake again, after a few questions',18,'about 20 MiB']]);
+const D=(o={})=>({cols:[{t:'What the guest believes',u:'in its memory',us:'in memory',items:[0,1,2,3].map(i=>({t:i<2||(o.known&&i===2)?i+': in use':i+': free',hot:o.m&&i===2}))},
+ {t:'What’s on the disk',u:'the real blocks',us:'real blocks',items:[0,1,2,3].map(i=>({t:i<2?i+': old files':i===2&&o.d?'2: '+o.d:i+': empty',s:i<2?i+': files':i===2&&o.d?'2: '+(o.ds||o.d):i+': empty',hot:o.b&&i===2,off:i===3||(i===2&&!o.d)}))}],links:o.w?[[0,2,1,2,1]]:[]});
+stepper('c5-disk',[['Dinghy','takes the snapshot. Memory and disk agree: block 2 is free',D({m:1})],['First wake','writes a report into block 2, and notes that it’s in use',D({m:1,known:1,d:'report',b:1,w:1})],
+['Dinghy','stops the VM. That note is lost, but the disk keeps the report',D({d:'report',b:1})],['Second wake','loads the old memory, which says block 2 is free',D({m:1,d:'report'})],
+['Second wake','writes a photo into “free” block 2. The report is gone',D({m:1,known:1,d:'photo, over the report',ds:'photo',b:1,w:1})]],(x,get)=>columns(x,240,get));
+}</script>
+</body>
+</html>
